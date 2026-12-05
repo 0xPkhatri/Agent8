@@ -8,7 +8,9 @@
     "start": "next start",
     "lint": "eslint",
     "setup:hedera": "tsx scripts/setup-hedera-services.ts",
-    "test:hedera": "tsx --test tests/hedera-services.test.ts"
+    "test:hedera": "tsx --test tests/hedera-services.test.ts",
+    "setup:ens": "tsx scripts/setup-ensv2-sepolia.ts",
+    "test:ens": "tsx --test tests/ensv2.test.ts"
   },
   "dependencies": {
     "@hashgraph/hedera-agent-kit": "^4.2.0",

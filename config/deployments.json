@@ -27,19 +27,21 @@
     "chainId": 11155111,
     "explorerBaseUrl": "https://sepolia.etherscan.io",
     "ensv2": {
-      "rootRegistry": "0x2553c09be6447beffdb86fa622ad41fb8f77a91e",
+      "rootRegistry": "0xb458d6a3a77919449d03e7a6903c26827c1ec43f",
       "ethRegistry": "0xd4ebcbbdf463c9c45784603db0ddd499bc44a8b4",
       "ethRegistrar": "0xf633e7fc17e2bbe0d0965d18ec1821dcb754a3d3",
-      "universalResolverV2": "0x06fdd07f007adac667177b46ab2eb9a75132cfd5",
+      "universalResolverV2": "0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe",
       "verifiableFactory": "0xda70306c98e97ece36f997a21368e53298572991",
-      "mockUsdcAddress": null
+      "permissionedResolverImpl": "0x115eb53f0c60696633855f90b138178fb40b2b2c",
+      "userRegistryImpl": "0x0822d199699f0a9d378617817a1439663234a126",
+      "mockUsdcAddress": "0x240b0316df57887dbbe58b586508b19e633a14aa"
     },
     "wardVaultNamespace": {
-      "parentName": null,
-      "userRegistryAddress": null,
-      "permissionedResolverAddress": null,
-      "trader1EnsName": null,
-      "signalsEnsName": null
+      "parentName": "wardvault.eth",
+      "userRegistryAddress": "0x37A606daC29004E501ff261CaCe51F286Fa63456",
+      "permissionedResolverAddress": "0x9B035e068910e82339ad6F89d90Bfa99e05B634b",
+      "trader1EnsName": "trader-1.wardvault.eth",
+      "signalsEnsName": "signals.wardvault.eth"
     }
   }
 }

@@ -119,6 +119,8 @@ export const deploymentsConfigSchema = z.object({
       ethRegistrar: hexAddressSchema,
       universalResolverV2: hexAddressSchema,
       verifiableFactory: hexAddressSchema,
+      permissionedResolverImpl: hexAddressSchema.optional(),
+      userRegistryImpl: hexAddressSchema.optional(),
       mockUsdcAddress: hexAddressSchema.nullable(),
     }),
     wardVaultNamespace: z.object({

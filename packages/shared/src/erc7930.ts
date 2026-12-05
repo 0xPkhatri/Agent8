@@ -163,12 +163,30 @@ export function buildEnsip25Key(
 }
 
 /**
- * ENSIP-28 Arbitrary Data Record Key (ENSIP-24 `data()` / `setData()`):
- *   account[<erc7930ChainId>][<index>]
+ * Legacy helper preserved for backwards compatibility.
  */
 export function buildEnsip28Key(chainId: number, index = 0): string {
   const erc7930Chain = encodeErc7930ChainId(chainId);
   return `account[${erc7930Chain}][${index}]`;
+}
+
+/**
+ * Official ENSIP-28 Arbitrary Data Record Keys (ENSIP-24 `data()` / `setData()`):
+ * - Listing: `accounts[<chain-id>]` -> abi.encode(address account1, ...)
+ * - Proof:   `accounts[<chain-id>][<lowercase-0x-account>]` -> abi.encode(uint256 expiresAt, bytes signature)
+ * - Chains:  `accounts-chains` -> abi.encode(uint256 chainId1, ...)
+ */
+export const ENSIP28_ACCOUNTS_CHAINS_KEY = "accounts-chains" as const;
+
+export function buildEnsip28AccountsKey(chainId: number): string {
+  if (!Number.isInteger(chainId) || chainId <= 0) {
+    throw new Error(`Invalid positive integer chainId: ${chainId}`);
+  }
+  return `accounts[${chainId}]`;
+}
+
+export function buildEnsip28ProofKey(chainId: number, account: HexString): string {
+  return `accounts[${chainId}][${account.toLowerCase()}]`;
 }
 
 /** ENSIP-31 Reserved Arbitrary Data Record Key (ENSIP-24 `data()` / `setData()`) */

@@ -38,8 +38,9 @@ export interface AgentEnsProfile {
   ensip25Verified: boolean; // Bidirectional check passed live
   agentContext: string; // ENSIP-26 text("agent-context")
   mcpEndpoint: string; // ENSIP-26 text("agent-endpoint[mcp]")
-  vaultAddress: HexString; // ENSIP-28 ENSIP-24 data("account[<erc7930ChainId>][0]")
-  ensip28ConsentVerified: boolean; // Cryptographic owner-signed consent proof verified
+  vaultAddress: HexString; // Hedera WardVault contract address
+  ownedAccounts?: Array<{ chainId: number; address: HexString; verified: boolean }>; // ENSIP-28 verified owned accounts
+  ensip28ConsentVerified: boolean; // Cryptographic EIP-712 consent proof verified
   paymentPreferences: string[]; // ENSIP-31 ENSIP-24 data("payment-preference") decoded entries
   statusRecord: AgentStatus; // EAC ROLE_SET_TEXT delegated text record
   reputationScore?: number; // From Hedera ERC-8004 Reputation Registry
@@ -178,6 +179,8 @@ export interface DeploymentsConfig {
       ethRegistrar: HexString;
       universalResolverV2: HexString;
       verifiableFactory: HexString;
+      permissionedResolverImpl?: HexString;
+      userRegistryImpl?: HexString;
       mockUsdcAddress: HexString | null;
     };
     wardVaultNamespace: {

@@ -217,8 +217,8 @@ export interface HcsAuditEntry {
 
 ## 8. Current Project Status
 
-- **Active Phase:** **Phase 3 Complete (Awaiting Owner Review & Next Phase Authorization)**.
-- **Existing Code in Repo:** Root workspace (`pnpm-workspace.yaml`, `package.json`), `.env.example`, `config/deployments.json` (live Hedera contracts + ERC-8004 agent IDs populated), `@wardvault/shared` (6/6 tests passing), `@wardvault/contracts` (10/10 local tests + live Hedera Testnet deployment & verification passing), `web/src/lib/hedera/` (Hedera Agent Kit v4, HCS audit client & Mirror Node reader, live ERC-8004 Identity/Reputation client, `WardVault` viem client — 4/4 live integration tests passing), untouched Next.js 16.5 UI scaffold (`web/src/app/`), and planning docs.
+- **Active Phase:** **Phase 4 Complete & Live on Ethereum Sepolia ENSv2 (`11155111`) — Awaiting Owner Review & Phase 5 Authorization**.
+- **Existing Code in Repo:** Root workspace (`pnpm-workspace.yaml`, `package.json`), `.env.example`, `config/deployments.json` (live Hedera + Sepolia ENSv2 deployments populated), `@wardvault/shared` (6/6 tests passing), `@wardvault/contracts` (10/10 local tests + live Hedera Testnet deployment passing), `web/src/lib/hedera/` (4/4 live Hedera integration tests passing), `web/src/lib/ens/` (live Sepolia ENSv2 `UniversalResolverV2`, ENSIP-25/26/28/31, EAC fleet — 4/4 live Sepolia integration tests passing), untouched Next.js 16.5 UI scaffold (`web/src/app/`), and planning docs.
 - **Live Deployments (Hedera Testnet `296`):**
   - `WardVault`: `0xa54ec6Ff020A7682642D0f1456f392D6398150Da`
   - `WardAmmDex`: `0x96D5c57999027AcE4B80c06E3CD6bc2118175B0e`
@@ -226,6 +226,11 @@ export interface HcsAuditEntry {
   - Accounts: Owner `0.0.11749377` · Agent-1 `0.0.11749859` · Signal Agent `0.0.11749860`
   - Live ERC-8004 Identity NFTs (`0x4c74...`): `trader-1` = **`537`**, `signals` = **`538`** (live Reputation `0xc565...`: `count: 1, averageScore: 96`)
   - HCS Audit Topic: **`0.0.11750527`** (Genesis `OWNER_RULE` published at seq `#1`, verified live on Mirror Node)
+- **Live Deployments (Ethereum Sepolia `11155111` — ENSv2):**
+  - Parent Namespace: **`wardvault.eth`** (`https://sepolia.app.ens.domains/wardvault.eth`)
+  - `UserRegistry`: `0x37A606daC29004E501ff261CaCe51F286Fa63456`
+  - `PermissionedResolver`: `0x9B035e068910e82339ad6F89d90Bfa99e05B634b`
+  - Agent Subnames: **`trader-1.wardvault.eth`** (ENSIP-25/26/28/31 + EAC `wardvault.status`) & **`signals.wardvault.eth`** (ENSIP-25/26/28/31 + Hedera Reputation `96`)
 
 ---
 
