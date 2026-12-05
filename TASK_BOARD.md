@@ -8,10 +8,10 @@
 
 | Field | Value |
 | :--- | :--- |
-| **Current Authorized Phase** | **NONE — Phase 0 Complete, Awaiting Phase 1 Authorization** |
-| **Active Conversation** | Master Architecture & Phase 0 Setup |
+| **Current Authorized Phase** | **NONE — Phase 1 Complete (10/10 tests passing), Awaiting Phase 2 Authorization** |
+| **Active Conversation** | Master Architecture & Smart Contracts (Phase 1) |
 | **Last Updated** | 2026-12-05 |
-| **Git HEAD** | `4c0022e` (`docs(plan): add WardVault architecture, security, and phase plan` on `origin/main`) |
+| **Git HEAD** | `3a30ffc` (`chore(workspace): add shared schemas package and hardhat contracts skeleton` on `origin/main`) |
 | **Live Deployment URL** | Not yet deployed (Phase 10) |
 
 ---
@@ -21,8 +21,8 @@
 | Phase | Name | Specialized Conversation | Status | Required External Deps | Commit SHA |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Plan** | Master Architecture & Planning Docs | Planning Lead | `DONE` | None | `d03b743`, `4c0022e` |
-| **Phase 0** | Workspace Wiring, Shared Types & Hardhat Skeleton | Repo / Architecture | `DONE` | `DEP-01` (Verified) | *(committed in Phase 0)* |
-| **Phase 1** | Core Hedera Contracts (`WardVault`, `WardAmmDex`) & Local Tests | Smart Contracts | `PENDING` | None | — |
+| **Phase 0** | Workspace Wiring, Shared Types & Hardhat Skeleton | Repo / Architecture | `DONE` | `DEP-01` (Verified) | `3a30ffc` |
+| **Phase 1** | Core Hedera Contracts (`WardVault`, `WardAmmDex`) & Local Tests | Smart Contracts | `DONE` | None | *(committed in Phase 1)* |
 | **Phase 2** | Hedera Testnet Deployment & On-Chain Verification | Smart Contracts / Hedera | `PENDING` | `DEP-02`, `DEP-03` | — |
 | **Phase 3** | Hedera Services — HCS Audit Black-Box & ERC-8004 | Hedera Integrations | `PENDING` | `DEP-02`, `DEP-03`, `DEP-04` | — |
 | **Phase 4** | ENSv2 on Sepolia (Subtree Fleet, ENSIP-25/26/28/31 & EAC) | ENSv2 Integrations | `PENDING` | `DEP-05` | — |
@@ -50,7 +50,7 @@ Full setup instructions & secret-handling rules live in [EXTERNAL_DEPENDENCIES.m
 | ID | Dependency | Required By | Current Status |
 | :--- | :--- | :--- | :--- |
 | `DEP-01` | Public GitHub Repository (`0xPkhatri/Agent8`) | Phase 0 | `VERIFIED` |
-| `DEP-02` | Hedera Testnet Owner Account (ECDSA + Testnet HBAR) | Phase 2 | `ACTION REQUIRED` |
+| `DEP-02` | Hedera Testnet Owner Account (`0.0.11749377`, ECDSA + 1,000 HBAR) | Phase 2 | `READY` *(add key to local `contracts/.env` & `web/.env.local`)* |
 | `DEP-03` | Hedera Testnet Trader Agent-1 Account (Dust HBAR Gas Only) | Phase 2 | `PENDING` |
 | `DEP-04` | Hedera Testnet Signal Agent Account (x402 `payTo` + ERC-8004) | Phase 3 | `PENDING` |
 | `DEP-05` | Sepolia Owner Wallet (Sepolia ETH + ENSv2 Payment Token/USDC) + Parent Namespace Choice | Phase 4 | `ACTION REQUIRED` |
@@ -82,6 +82,8 @@ Full setup instructions & secret-handling rules live in [EXTERNAL_DEPENDENCIES.m
 | Phase 0 | `pnpm run contracts:compile` (`CI=true hardhat compile`) | `PASSED` | Hardhat `2.22.19` initialized cleanly (`Nothing to compile`, exit 0) |
 | Phase 0 | `pnpm run lint` & `pnpm --dir web exec tsc --noEmit` | `PASSED` | 0 ESLint / TypeScript errors in `web/` |
 | Phase 0 | `pnpm run build` (`next build` in `web/`) | `BLOCKED BY SANDBOX` | Offline sandbox blocked `fonts.googleapis.com` for untouched starter `Geist` font in `web/src/app/layout.tsx`; zero code errors |
+| Phase 1 | `pnpm run contracts:compile` (`solc 0.8.24`, `paris`) | `PASSED` | Compiled 3 Solidity files (`TestToken`, `WardAmmDex`, `WardVault`) + 14 TypeChain typings, 0 errors |
+| Phase 1 | `pnpm run contracts:test` (`hardhat test`) | `PASSED` | **10/10 tests passed** (418ms): DEX math, fail-closed zero defaults, routine buy & sell swaps, large-trade review/approve/cancel, all 7 Rogue Key reverts, irreversible quarantine + blocked approval of quarantined proposals + Gen-2 rotation, owner withdraw |
 
 ---
 

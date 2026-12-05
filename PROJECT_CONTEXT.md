@@ -217,9 +217,9 @@ export interface HcsAuditEntry {
 
 ## 8. Current Project Status
 
-- **Active Phase:** **Phase 0 Complete — Awaiting Owner Authorization for Phase 1** (and/or parallel Phase 5 / Phase 7).
-- **Existing Code in Repo:** Root workspace (`pnpm-workspace.yaml`, `package.json`), `.env.example`, `config/deployments.json`, `@wardvault/shared` (`packages/shared/` with 6 passing unit tests), `@wardvault/contracts` Hardhat skeleton (`contracts/`), untouched Next.js 16.5 scaffold (`web/`), and planning docs committed at `4c0022e`.
-- **Live Deployments:** None yet.
+- **Active Phase:** **Phase 1 Complete (10/10 local Hardhat tests passing) — Awaiting Owner Authorization for Phase 2** (Hedera Testnet deployment).
+- **Existing Code in Repo:** Root workspace (`pnpm-workspace.yaml`, `package.json`), `.env.example`, `config/deployments.json`, `@wardvault/shared` (6/6 tests passing), `@wardvault/contracts` (`TestToken.sol`, `WardAmmDex.sol`, `WardVault.sol`, 10/10 local Hardhat security tests passing), untouched Next.js 16.5 scaffold (`web/`), and planning docs.
+- **Live Deployments:** None yet (Phase 2 deploys to Hedera Testnet `296`).
 
 ---
 

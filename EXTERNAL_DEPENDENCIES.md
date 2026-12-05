@@ -17,7 +17,7 @@
 | ID | Dependency | Required Phase | Status | Action Needed From You |
 | :--- | :--- | :--- | :--- | :--- |
 | `DEP-01` | Public GitHub Repo (`0xPkhatri/Agent8`) | Phase 0 | `VERIFIED` | Confirm repo visibility is **Public** on GitHub |
-| `DEP-02` | Hedera Testnet Owner Account (ECDSA + HBAR) | Phase 2 | `ACTION REQUIRED` | Create free account on `portal.hedera.com` & add keys to local `.env` |
+| `DEP-02` | Hedera Testnet Owner Account (`0.0.11749377`, ECDSA + 1000 HBAR) | Phase 2 | `READY` | Created on `portal.hedera.com`; copy `HEDERA_OWNER_*` into local `contracts/.env` & `web/.env.local` |
 | `DEP-03` | Hedera Testnet Trader Agent-1 Account | Phase 2 | `PENDING` | Can be generated locally via script in Phase 2 & funded with dust HBAR from `DEP-02` |
 | `DEP-04` | Hedera Testnet Signal Agent Account | Phase 3 | `PENDING` | Can be generated locally via script in Phase 3 & funded with dust HBAR from `DEP-02` |
 | `DEP-05` | Sepolia Wallet + Sepolia ETH + ENSv2 Namespace | Phase 4 | `ACTION REQUIRED` | Fund Sepolia wallet via ETHGlobal faucet & pick parent `.eth` label |
@@ -43,7 +43,7 @@
 ---
 
 ### `DEP-02` — Hedera Testnet Owner Account (ECDSA + Testnet HBAR)
-- **Status:** `ACTION REQUIRED` *(Needed before Phase 2 starts)*
+- **Status:** `READY` *(Account `0.0.11749377` / EVM `0xee52ebf158ca114ee800e5be54dce6d0135d5136` created with 1,000 Testnet HBAR; awaiting local `.env` paste + Phase 2 RPC verification)*
 - **What is needed:** One Hedera Testnet ECDSA Account ID (`0.0.xxxxxx`), corresponding EVM `0x` address, and ECDSA hex private key funded with Testnet HBAR (~1,000 HBAR free from portal).
 - **Why it is needed:** Deploys `WardVault.sol` and `WardAmmDex.sol`, sets guardrails, approves large pending trades, creates the HCS Audit Topic, and funds dust gas for Agent-1 and Signal Agent.
 - **Which phase requires it:** Phase 2 (and Phases 3, 6, 9, 10).
