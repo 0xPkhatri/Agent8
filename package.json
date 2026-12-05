@@ -1,11 +1,15 @@
 {
-  "name": "agenteth-monorepo",
+  "name": "wardvault-monorepo",
   "version": "0.1.0",
   "private": true,
   "packageManager": "pnpm@10.10.0",
   "scripts": {
     "dev": "pnpm --dir web dev",
     "build": "pnpm --dir web build",
-    "lint": "pnpm --dir web lint"
+    "lint": "pnpm --dir web lint",
+    "test:shared": "pnpm --dir packages/shared test",
+    "typecheck:shared": "pnpm --dir packages/shared typecheck",
+    "contracts:compile": "pnpm --dir contracts compile",
+    "contracts:test": "pnpm --dir contracts test"
   }
 }

@@ -1,0 +1,45 @@
+{
+  "hederaTestnet": {
+    "chainId": 296,
+    "rpcUrl": "https://testnet.hashio.io/api",
+    "mirrorUrl": "https://testnet.mirrornode.hedera.com",
+    "hashscanBaseUrl": "https://hashscan.io/testnet",
+    "x402FacilitatorUrl": "https://api.testnet.blocky402.com",
+    "usdcTokenId": "0.0.429274",
+    "hssSystemContract": "0x000000000000000000000000000000000000016b",
+    "erc8004": {
+      "identityRegistry": "0x4c74ebd72921d537159ed2053f46c12a7d8e5923",
+      "reputationRegistry": "0xc565edcba77e3abeade40bfd6cf6bf583b3293e0",
+      "validationRegistry": "0x18df085d85c586e9241e0cd121ca422f571c2da6"
+    },
+    "wardVault": {
+      "vaultAddress": null,
+      "dexAddress": null,
+      "wHbarAddress": null,
+      "wUsdcAddress": null,
+      "schedulerAddress": null,
+      "hcsAuditTopicId": null,
+      "trader1AgentId": null,
+      "signalsAgentId": null
+    }
+  },
+  "sepolia": {
+    "chainId": 11155111,
+    "explorerBaseUrl": "https://sepolia.etherscan.io",
+    "ensv2": {
+      "rootRegistry": "0x2553c09be6447beffdb86fa622ad41fb8f77a91e",
+      "ethRegistry": "0xd4ebcbbdf463c9c45784603db0ddd499bc44a8b4",
+      "ethRegistrar": "0xf633e7fc17e2bbe0d0965d18ec1821dcb754a3d3",
+      "universalResolverV2": "0x06fdd07f007adac667177b46ab2eb9a75132cfd5",
+      "verifiableFactory": "0xda70306c98e97ece36f997a21368e53298572991",
+      "mockUsdcAddress": null
+    },
+    "wardVaultNamespace": {
+      "parentName": null,
+      "userRegistryAddress": null,
+      "permissionedResolverAddress": null,
+      "trader1EnsName": null,
+      "signalsEnsName": null
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "@wardvault/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "compile": "CI=true hardhat compile",
+    "test": "CI=true hardhat test",
+    "clean": "CI=true hardhat clean"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "dotenv": "^16.4.7",
+    "hardhat": "^2.22.19",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.8.2"
+  }
+}

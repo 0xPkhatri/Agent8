@@ -8,10 +8,10 @@
 
 | Field | Value |
 | :--- | :--- |
-| **Current Authorized Phase** | **NONE (Planning Review Gate)** |
-| **Active Conversation** | Master Architecture & Planning |
+| **Current Authorized Phase** | **NONE — Phase 0 Complete, Awaiting Phase 1 Authorization** |
+| **Active Conversation** | Master Architecture & Phase 0 Setup |
 | **Last Updated** | 2026-12-05 |
-| **Git HEAD** | `b7a9c43` (`feat(web): scaffold Next.js frontend` on `origin/main`) |
+| **Git HEAD** | `4c0022e` (`docs(plan): add WardVault architecture, security, and phase plan` on `origin/main`) |
 | **Live Deployment URL** | Not yet deployed (Phase 10) |
 
 ---
@@ -20,8 +20,8 @@
 
 | Phase | Name | Specialized Conversation | Status | Required External Deps | Commit SHA |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Plan** | Master Architecture & Planning Docs | Planning Lead | `AWAITING APPROVAL` | None | *(uncommitted)* |
-| **Phase 0** | Workspace Wiring, Shared Types & Hardhat Skeleton | Repo / Architecture | `PENDING` | `DEP-01` (Ready) | — |
+| **Plan** | Master Architecture & Planning Docs | Planning Lead | `DONE` | None | `d03b743`, `4c0022e` |
+| **Phase 0** | Workspace Wiring, Shared Types & Hardhat Skeleton | Repo / Architecture | `DONE` | `DEP-01` (Verified) | *(committed in Phase 0)* |
 | **Phase 1** | Core Hedera Contracts (`WardVault`, `WardAmmDex`) & Local Tests | Smart Contracts | `PENDING` | None | — |
 | **Phase 2** | Hedera Testnet Deployment & On-Chain Verification | Smart Contracts / Hedera | `PENDING` | `DEP-02`, `DEP-03` | — |
 | **Phase 3** | Hedera Services — HCS Audit Black-Box & ERC-8004 | Hedera Integrations | `PENDING` | `DEP-02`, `DEP-03`, `DEP-04` | — |
@@ -77,6 +77,11 @@ Full setup instructions & secret-handling rules live in [EXTERNAL_DEPENDENCIES.m
 | Phase | Check / Test Executed | Result | Evidence (Log / HashScan / Etherscan Link) |
 | :--- | :--- | :--- | :--- |
 | Pre-Plan | Existing repo inspection (`git status`, `web/package.json`) | `PASSED` | Clean `main` at `b7a9c43`; Next.js `16.5.0` scaffold intact |
+| Phase 0 | `pnpm run typecheck:shared` (`tsc --noEmit`) | `PASSED` | 0 TypeScript errors in `packages/shared` |
+| Phase 0 | `pnpm run test:shared` (`tsx --test test/*.test.ts`) | `PASSED` | 6/6 tests passed (ERC-7930, ENSIP-25/28/31, DNS wire name, Zod + `config/deployments.json`) |
+| Phase 0 | `pnpm run contracts:compile` (`CI=true hardhat compile`) | `PASSED` | Hardhat `2.22.19` initialized cleanly (`Nothing to compile`, exit 0) |
+| Phase 0 | `pnpm run lint` & `pnpm --dir web exec tsc --noEmit` | `PASSED` | 0 ESLint / TypeScript errors in `web/` |
+| Phase 0 | `pnpm run build` (`next build` in `web/`) | `BLOCKED BY SANDBOX` | Offline sandbox blocked `fonts.googleapis.com` for untouched starter `Geist` font in `web/src/app/layout.tsx`; zero code errors |
 
 ---
 

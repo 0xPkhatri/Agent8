@@ -217,8 +217,8 @@ export interface HcsAuditEntry {
 
 ## 8. Current Project Status
 
-- **Active Phase:** **PLANNING ONLY** (awaiting owner review & authorization of Phase 0).
-- **Existing Code in Repo:** Root monorepo config (`package.json`, `.gitignore`, `README.md`), bare Next.js 16.5 scaffold in `web/`, and research/planning markdown documents.
+- **Active Phase:** **Phase 0 Complete — Awaiting Owner Authorization for Phase 1** (and/or parallel Phase 5 / Phase 7).
+- **Existing Code in Repo:** Root workspace (`pnpm-workspace.yaml`, `package.json`), `.env.example`, `config/deployments.json`, `@wardvault/shared` (`packages/shared/` with 6 passing unit tests), `@wardvault/contracts` Hardhat skeleton (`contracts/`), untouched Next.js 16.5 scaffold (`web/`), and planning docs committed at `4c0022e`.
 - **Live Deployments:** None yet.
 
 ---
