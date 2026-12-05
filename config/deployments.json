@@ -18,9 +18,9 @@
       "wHbarAddress": "0xa6A95Cd6B7AEFaa5F39CC86531aB0256f733C05e",
       "wUsdcAddress": "0xb4585e3eF74Ee7BCc1b3349211210908bf318316",
       "schedulerAddress": null,
-      "hcsAuditTopicId": null,
-      "trader1AgentId": null,
-      "signalsAgentId": null
+      "hcsAuditTopicId": "0.0.11750527",
+      "trader1AgentId": "537",
+      "signalsAgentId": "538"
     }
   },
   "sepolia": {

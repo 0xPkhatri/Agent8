@@ -20,7 +20,7 @@
 | `DEP-02` | Hedera Testnet Owner Account (`0.0.11749377`, ECDSA) | Phase 2 | `VERIFIED` | Live on HashScan (`0xEE52...5136`), deployed WardVault & funded agents |
 | `DEP-03` | Hedera Testnet Trader Agent-1 (`0.0.11749859`, 30 HBAR dust gas) | Phase 2 | `VERIFIED` | Created via HIP-583 (`0x014F...D797`), registered on `WardVault` |
 | `DEP-04` | Hedera Testnet Signal Agent (`0.0.11749860`, 15 HBAR) | Phase 3 | `VERIFIED` | Created via HIP-583 (`0x2499...08f8`), ready for ERC-8004 & x402 `payTo` |
-| `DEP-05` | Sepolia Wallet + Sepolia ETH + ENSv2 Namespace | Phase 4 | `ACTION REQUIRED` | Fund Sepolia wallet via ETHGlobal faucet & pick parent `.eth` label |
+| `DEP-05` | Sepolia Wallet (4 Sepolia ETH) + Alchemy RPC + `wardvault.eth` | Phase 4 | `READY` | Configured in local `.env`; agent will verify balance & mint `MockUSDC` in Phase 4 |
 | `DEP-06` | `GEMINI_API_KEY` | Phase 5 | `READY` | Already set in your shell env; we will verify quota in Phase 5 |
 | `DEP-07` | Blocky402 Testnet Facilitator (`api.testnet.blocky402.com`) | Phase 6 | `READY` | Open-access x402 v2; agent will ping `/supported` live in Phase 6 |
 | `DEP-08` | Vercel Account & Project Env Setup | Phase 10 | `ACTION REQUIRED` | Connect `0xPkhatri/Agent8` on Vercel & add server env vars |
@@ -86,7 +86,7 @@
 ---
 
 ### `DEP-05` — Sepolia Wallet, Sepolia ETH, ENSv2 `MockUSDC` & Parent Namespace
-- **Status:** `ACTION REQUIRED` *(Needed before Phase 4 starts)*
+- **Status:** `READY` *(Configured in local gitignored `.env.local` & `contracts/.env` with Alchemy Sepolia RPC, 4 Sepolia ETH owner wallet, and `ENS_PARENT_NAMESPACE=wardvault.eth`; live RPC check runs at start of Phase 4)*
 - **What is needed:**
   1. Dedicated Sepolia dev EOA funded with **≥0.1 Sepolia ETH** (for ENSv2 registration, `VerifiableFactory` `UserRegistry`/`PermissionedResolver` deployment, subname spawns, and EAC `ROLE_SET_TEXT` updates).
   2. Choice of parent `.eth` label (e.g., `wardvault.eth` or `wardvault-app.eth` if taken on Sepolia).

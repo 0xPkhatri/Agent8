@@ -8,10 +8,10 @@
 
 | Field | Value |
 | :--- | :--- |
-| **Current Authorized Phase** | **NONE — Phase 2 Complete & Live on Hedera Testnet, Awaiting Phase 3 Authorization** |
-| **Active Conversation** | Master Architecture & Hedera Deployment (Phase 2) |
-| **Last Updated** | 2026-12-05 |
-| **Git HEAD** | `9524b3f` (`feat(contracts): implement fail-closed WardVault and WardAmmDex with security tests` on `origin/main`) |
+| **Current Authorized Phase** | **NONE — Phase 3 Complete & Pushed, Awaiting Phase 4 Authorization** |
+| **Active Conversation** | Master Architecture & Hedera Services (Phase 3) |
+| **Last Updated** | 2026-12-06 |
+| **Git HEAD** | `5816e13` (`feat(contracts): deploy and verify live WardVault and WardAmmDex on Hedera Testnet` on `origin/main`) |
 | **Live Deployment URL** | Not yet deployed (Phase 10) |
 
 ---
@@ -23,8 +23,8 @@
 | **Plan** | Master Architecture & Planning Docs | Planning Lead | `DONE` | None | `d03b743`, `4c0022e` |
 | **Phase 0** | Workspace Wiring, Shared Types & Hardhat Skeleton | Repo / Architecture | `DONE` | `DEP-01` (Verified) | `3a30ffc` |
 | **Phase 1** | Core Hedera Contracts (`WardVault`, `WardAmmDex`) & Local Tests | Smart Contracts | `DONE` | None | `9524b3f` |
-| **Phase 2** | Hedera Testnet Deployment & On-Chain Verification | Smart Contracts / Hedera | `DONE` | `DEP-02`, `DEP-03` (Verified) | *(committed in Phase 2)* |
-| **Phase 3** | Hedera Services — HCS Audit Black-Box & ERC-8004 | Hedera Integrations | `PENDING` | `DEP-02`, `DEP-03`, `DEP-04` | — |
+| **Phase 2** | Hedera Testnet Deployment & On-Chain Verification | Smart Contracts / Hedera | `DONE` | `DEP-02`, `DEP-03` (Verified) | `5816e13` |
+| **Phase 3** | Hedera Services — HCS Audit Black-Box & ERC-8004 | Hedera Integrations | `DONE` | `DEP-02`, `DEP-03`, `DEP-04` (Verified) | *(committed in Phase 3)* |
 | **Phase 4** | ENSv2 on Sepolia (Subtree Fleet, ENSIP-25/26/28/31 & EAC) | ENSv2 Integrations | `PENDING` | `DEP-05` | — |
 | **Phase 5** | AI Strategist + Wall 1 Isolation Ward & Memory Guard | AI & Security | `PENDING` | `DEP-06` (Ready) | — |
 | **Phase 6** | x402 Paid Signal Agent, Streamable HTTP MCP & Core APIs | Backend / x402 / MCP | `PENDING` | `DEP-02..07` | — |
@@ -53,7 +53,7 @@ Full setup instructions & secret-handling rules live in [EXTERNAL_DEPENDENCIES.m
 | `DEP-02` | Hedera Testnet Owner Account (`0.0.11749377`, ECDSA) | Phase 2 | `VERIFIED` |
 | `DEP-03` | Hedera Testnet Trader Agent-1 (`0.0.11749859`, 30 HBAR dust gas) | Phase 2 | `VERIFIED` |
 | `DEP-04` | Hedera Testnet Signal Agent (`0.0.11749860`, 15 HBAR) | Phase 3 | `VERIFIED` |
-| `DEP-05` | Sepolia Owner Wallet (Sepolia ETH + ENSv2 Payment Token/USDC) + Parent Namespace Choice | Phase 4 | `ACTION REQUIRED` |
+| `DEP-05` | Sepolia Owner Wallet (4 Sepolia ETH + Alchemy RPC) & `wardvault.eth` | Phase 4 | `READY` *(configured in local `.env`; verify live in Phase 4)* |
 | `DEP-06` | `GEMINI_API_KEY` (LLM for Strategist & Wall 1 Checker) | Phase 5 | `READY` *(present in shell; verify quota)* |
 | `DEP-07` | Blocky402 Testnet Facilitator (`https://api.testnet.blocky402.com`) Open-Access x402 v2 | Phase 6 | `READY` *(verified open-access; ping `/supported` in Phase 6)* |
 | `DEP-08` | Vercel Account & Project Connected to GitHub + Env Vars | Phase 10 | `ACTION REQUIRED` |
@@ -63,10 +63,8 @@ Full setup instructions & secret-handling rules live in [EXTERNAL_DEPENDENCIES.m
 
 ## 5. Decisions Awaiting Owner Approval
 
-1. **Master Plan Approval (`PLAN.md`):** Confirm the 11-phase roadmap (Phases 0–10) and two-track focus (**Hedera Smartest DeFi Agent + ENSv2**).
-2. **ENSv2 Parent Namespace Choice (`DEP-05`):** Choose desired `.eth` label on Sepolia ENSv2 (e.g., `wardvault.eth` or `<your-chosen-label>.eth`) and confirm whether to keep Sepolia-only or optionally add a Mainnet bonus name later.
-3. **Commit Planning Docs?** Confirm whether you want the 6 planning markdown files (`PLAN.md`, `PROJECT_CONTEXT.md`, `TASK_BOARD.md`, `EXTERNAL_DEPENDENCIES.md`, `SECURITY.md`, `DESIGN_SPEC.md`) + `wardvault_research.md` committed cleanly to `main` (recommended for ETHGlobal Round 1 git history auditing!).
-4. **Authorize First Milestone:** Explicitly authorize **Phase 0** (and optionally let us know if you'd like to start preparing `DEP-02` Hedera Portal + `DEP-05` Sepolia Faucet in parallel).
+1. **Commit & Push Phase 3?** Confirm whether to commit and push Phase 3 (`feat(hedera): add Hedera Agent Kit v4, HCS audit black-box, and live ERC-8004 services`).
+2. **Authorize Next Phase:** Explicitly authorize **Phase 4 (ENSv2 on Sepolia — `wardvault.eth` subtree, ENSIP-25/26/28/31 & EAC)** (and optionally **Phase 5 — AI Isolation Ward** or **Phase 7 — Frontend Design Spec** in parallel).
 
 ---
 
@@ -89,6 +87,10 @@ Full setup instructions & secret-handling rules live in [EXTERNAL_DEPENDENCIES.m
 | Phase 2 | `pnpm --dir contracts verify:testnet` (Live Swaps & Approval) | `PASSED` | Routine $15 swap (`0xc3e5...6121`), $40 propose (`0x54c4...6919`), Owner approve (`0x453b...2b4b`) |
 | Phase 2 | `pnpm --dir contracts rogue:testnet` (Live On-Chain Reverts) | `PASSED` | Rogue drain `OnlyOwner` revert (`0x1f66...1f4a`), Over-cap `ExceedsAutoApprove` revert (`0x79e0...a18f`), static checks for `setLimits` & `minOut=0` blocked |
 | Phase 2 | `pnpm run test:shared` (updated `config/deployments.json`) | `PASSED` | **6/6 tests passed** validating populated Hedera addresses |
+| Phase 3 | `pnpm --dir web setup:hedera` (Live HCS + ERC-8004 Setup) | `PASSED` | Live on Hedera Testnet: HCS Audit Topic **`0.0.11750527`** + Genesis `OWNER_RULE` seq `#1`, `trader-1` **agentId `537`** (`0x1992...ff36`), `signals` **agentId `538`** (`0x76bc...5144`), live `FeedbackAuth` + `giveFeedback` score `96` (`0x25f5...3269`, `getSummary: { count: 1, averageScore: 96 }`) |
+| Phase 3 | `pnpm --dir web test:hedera` (Live Hedera Integration Suite) | `PASSED` | **4/4 tests passed** (3.18s): live `WardVault` snapshot, `@hashgraph/hedera-agent-kit` v4 `RETURN_BYTES` plugins + live Mirror Node HBAR query, live ERC-8004 agents `537`/`538` & reputation `96`, live HCS topic `0.0.11750527` Mirror Node read |
+| Phase 3 | `pnpm --dir web exec tsc --noEmit` & `pnpm --dir web lint` | `PASSED` | 0 TypeScript errors, 0 ESLint errors/warnings |
+| Phase 3 | `pnpm run test:shared` (updated `config/deployments.json`) | `PASSED` | **6/6 tests passed** validating `trader1AgentId: "537"` and `signalsAgentId: "538"` |
 
 ---
 
