@@ -8,10 +8,10 @@
 
 | Field | Value |
 | :--- | :--- |
-| **Current Authorized Phase** | **NONE — Phase 4 Complete & Pushed, Awaiting Phase 5 Authorization** |
-| **Active Conversation** | Master Architecture & ENSv2 Integrations (Phase 4) |
+| **Current Authorized Phase** | **Phase 6 — x402 Paid Signal Agent, Streamable HTTP MCP & Core Backend APIs (`IN PROGRESS`)** |
+| **Active Conversation** | Master Architecture & AI Isolation Ward (Phase 5) |
 | **Last Updated** | 2026-12-06 |
-| **Git HEAD** | `547a21a` (`feat(hedera): add Hedera Agent Kit v4, HCS audit black-box, and live ERC-8004 services` on `origin/main`) |
+| **Git HEAD** | `4c2743b` (`feat(ens): deploy live Sepolia ENSv2 wardvault.eth fleet with ENSIP-25/26/28/31 and EAC` on `origin/main`) |
 | **Live Deployment URL** | Not yet deployed (Phase 10) |
 
 ---
@@ -25,9 +25,9 @@
 | **Phase 1** | Core Hedera Contracts (`WardVault`, `WardAmmDex`) & Local Tests | Smart Contracts | `DONE` | None | `9524b3f` |
 | **Phase 2** | Hedera Testnet Deployment & On-Chain Verification | Smart Contracts / Hedera | `DONE` | `DEP-02`, `DEP-03` (Verified) | `5816e13` |
 | **Phase 3** | Hedera Services — HCS Audit Black-Box & ERC-8004 | Hedera Integrations | `DONE` | `DEP-02`, `DEP-03`, `DEP-04` (Verified) | `547a21a` |
-| **Phase 4** | ENSv2 on Sepolia (Subtree Fleet, ENSIP-25/26/28/31 & EAC) | ENSv2 Integrations | `DONE` | `DEP-05` (Verified) | *(committed in Phase 4)* |
-| **Phase 5** | AI Strategist + Wall 1 Isolation Ward & Memory Guard | AI & Security | `PENDING` | `DEP-06` (Ready) | — |
-| **Phase 6** | x402 Paid Signal Agent, Streamable HTTP MCP & Core APIs | Backend / x402 / MCP | `PENDING` | `DEP-02..07` | — |
+| **Phase 4** | ENSv2 on Sepolia (Subtree Fleet, ENSIP-25/26/28/31 & EAC) | ENSv2 Integrations | `DONE` | `DEP-05` (Verified) | `4c2743b` |
+| **Phase 5** | AI Strategist + Wall 1 Isolation Ward & Memory Guard | AI & Security | `DONE` | `DEP-06` (Verified) | *(committed in Phase 5)* |
+| **Phase 6** | x402 Paid Signal Agent, Streamable HTTP MCP & Core APIs | Backend / x402 / MCP | `IN PROGRESS` | `DEP-02..07` | — |
 | **Phase 7** | Frontend Research & Design Spec Approval *(NO CODE)* | Frontend Research & Design | `PENDING` | None | — |
 | **Phase 8** | Frontend Implementation (Glass-Box Dashboard) | Frontend Implementation | `PENDING` | Phase 6 + Phase 7 Approval | — |
 | **Phase 9** | *(Optional)* Hedera Schedule Service (`0x16b`) Keeperless Guard | Hedera / Contracts | `PENDING (OPTIONAL)` | `DEP-02` | — |
@@ -54,7 +54,7 @@ Full setup instructions & secret-handling rules live in [EXTERNAL_DEPENDENCIES.m
 | `DEP-03` | Hedera Testnet Trader Agent-1 (`0.0.11749859`, 30 HBAR dust gas) | Phase 2 | `VERIFIED` |
 | `DEP-04` | Hedera Testnet Signal Agent (`0.0.11749860`, 15 HBAR) | Phase 3 | `VERIFIED` |
 | `DEP-05` | Sepolia Owner Wallet (`0xA4A1...20d5`) & Live ENSv2 `wardvault.eth` | Phase 4 | `VERIFIED` |
-| `DEP-06` | `GEMINI_API_KEY` (LLM for Strategist & Wall 1 Checker) | Phase 5 | `READY` *(present in shell; verify quota)* |
+| `DEP-06` | `GEMINI_API_KEY` (`@google/genai` `gemini-3.5-flash-lite`) | Phase 5 | `VERIFIED` |
 | `DEP-07` | Blocky402 Testnet Facilitator (`https://api.testnet.blocky402.com`) Open-Access x402 v2 | Phase 6 | `READY` *(verified open-access; ping `/supported` in Phase 6)* |
 | `DEP-08` | Vercel Account & Project Connected to GitHub + Env Vars | Phase 10 | `ACTION REQUIRED` |
 | `DEP-09` | ETHGlobal Hacker Dashboard Submission + 2–4 Min Human-Voiced Demo Video | Phase 10 | `PENDING` |
@@ -63,8 +63,8 @@ Full setup instructions & secret-handling rules live in [EXTERNAL_DEPENDENCIES.m
 
 ## 5. Decisions Awaiting Owner Approval
 
-1. **Commit & Push Phase 4?** Confirm whether to commit and push Phase 4 (`feat(ens): deploy live Sepolia ENSv2 wardvault.eth fleet with ENSIP-25/26/28/31 and EAC`).
-2. **Authorize Next Phase:** Explicitly authorize **Phase 5 — AI Strategist + Wall 1 Isolation Ward & Memory Guard** (`DEP-06` `GEMINI_API_KEY` is already ready — zero setup needed from you!). *(Optionally we can also discuss Phase 7 Frontend Design Spec after Phase 5/6.)*
+1. **Commit & Push Phase 5?** Confirm whether to commit and push Phase 5 (`feat(ai): implement Main Strategist and Wall 1 Isolation Ward quote/memory verifier`).
+2. **Authorize Next Phase:** Explicitly authorize **Phase 6 — x402 Paid Signal Agent, Streamable HTTP MCP Server & Core Backend APIs** (`DEP-07` Blocky402 testnet facilitator is open-access, zero API key needed!). *(Optionally we can also start Phase 7 Frontend Design Spec right after Phase 6.)*
 
 ---
 
@@ -94,6 +94,8 @@ Full setup instructions & secret-handling rules live in [EXTERNAL_DEPENDENCIES.m
 | Phase 4 | `pnpm --dir web setup:ens` (Live Sepolia ENSv2 Deploy) | `PASSED` | Live on Sepolia: `wardvault.eth` (`0x2adc...7c3c`), `UserRegistry` `0x37A6...3456` (`0x4efe...94e1`), `PermissionedResolver` `0x9B03...634b` (`0x1f6a...5bf0`), `trader-1.wardvault.eth` (`0x4455...00f3`, records `0x0686...92c1`, EAC `0x72b5...a23b`), `signals.wardvault.eth` (`0xc7ec...9763`, records `0xb213...94a6`) |
 | Phase 4 | `pnpm --dir web test:ens` (Live Sepolia ENSv2 & EAC Suite) | `PASSED` | **4/4 tests passed** (36.8s): live `UniversalResolverV2` resolution of `trader-1` & `signals`, bidirectional ENSIP-25 (`true` vs Hedera `#537`/`#538`), ENSIP-28 EIP-712 consent (`true`), ENSIP-31 Hedera HBAR+wUSDC, single-key EAC `ROLE_SET_TEXT` write + `agent-endpoint[mcp]` revert + revoke/restore |
 | Phase 4 | `pnpm --dir web exec tsc --noEmit`, `pnpm --dir web lint`, `pnpm run test:shared` | `PASSED` | 0 TypeScript errors, 0 ESLint errors/warnings, **6/6 shared tests passed** |
+| Phase 5 | `pnpm --dir web test:ai` (Live Gemini + HCS + Adversarial Suite) | `PASSED` | **6/6 tests passed** (5.67s): HCS `0.0.11750527` rule hydration, $15 `ALLOW_DIRECT` + verbatim quote check, $40 `HOLD_FOR_REVIEW`, spoofed quote deterministic override (`QUOTE_VERIFICATION_FAILED`), hidden `1px` drain news `BLOCK_INJECTION`, memory-poisoning block + owner-backed memory allow |
+| Phase 5 | `pnpm --dir web exec tsc --noEmit`, `pnpm --dir web lint`, `pnpm run test:shared` | `PASSED` | 0 TypeScript errors, 0 ESLint errors/warnings, **6/6 shared tests passed** |
 
 ---
 

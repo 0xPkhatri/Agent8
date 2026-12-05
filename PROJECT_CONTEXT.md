@@ -217,8 +217,8 @@ export interface HcsAuditEntry {
 
 ## 8. Current Project Status
 
-- **Active Phase:** **Phase 4 Complete & Live on Ethereum Sepolia ENSv2 (`11155111`) — Awaiting Owner Review & Phase 5 Authorization**.
-- **Existing Code in Repo:** Root workspace (`pnpm-workspace.yaml`, `package.json`), `.env.example`, `config/deployments.json` (live Hedera + Sepolia ENSv2 deployments populated), `@wardvault/shared` (6/6 tests passing), `@wardvault/contracts` (10/10 local tests + live Hedera Testnet deployment passing), `web/src/lib/hedera/` (4/4 live Hedera integration tests passing), `web/src/lib/ens/` (live Sepolia ENSv2 `UniversalResolverV2`, ENSIP-25/26/28/31, EAC fleet — 4/4 live Sepolia integration tests passing), untouched Next.js 16.5 UI scaffold (`web/src/app/`), and planning docs.
+- **Active Phase:** **Phase 5 Complete & Verified Live (Gemini 3.5 Flash-Lite + HCS Wall 1) — Awaiting Owner Review & Phase 6 Authorization**.
+- **Existing Code in Repo:** Root workspace (`pnpm-workspace.yaml`, `package.json`), `.env.example`, `config/deployments.json` (live Hedera + Sepolia ENSv2 deployments populated), `@wardvault/shared` (6/6 tests passing), `@wardvault/contracts` (10/10 local tests + live Hedera Testnet deployment passing), `web/src/lib/hedera/` (4/4 live Hedera integration tests passing), `web/src/lib/ens/` (4/4 live Sepolia ENSv2 & EAC tests passing), `web/src/lib/store/rules-store.ts` & `web/src/lib/ai/` (`@google/genai` v3.7 Interactions API `MainStrategist`, air-gapped `IsolationWardChecker`, `IsolatedMemoryWriter`, red-team fixtures — 6/6 live AI security tests passing), untouched Next.js 16.5 UI scaffold (`web/src/app/`), and planning docs.
 - **Live Deployments (Hedera Testnet `296`):**
   - `WardVault`: `0xa54ec6Ff020A7682642D0f1456f392D6398150Da`
   - `WardAmmDex`: `0x96D5c57999027AcE4B80c06E3CD6bc2118175B0e`

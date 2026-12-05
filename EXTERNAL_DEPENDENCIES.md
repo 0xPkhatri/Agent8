@@ -21,7 +21,7 @@
 | `DEP-03` | Hedera Testnet Trader Agent-1 (`0.0.11749859`, 30 HBAR dust gas) | Phase 2 | `VERIFIED` | Created via HIP-583 (`0x014F...D797`), registered on `WardVault` |
 | `DEP-04` | Hedera Testnet Signal Agent (`0.0.11749860`, 15 HBAR) | Phase 3 | `VERIFIED` | Created via HIP-583 (`0x2499...08f8`), ready for ERC-8004 & x402 `payTo` |
 | `DEP-05` | Sepolia Wallet (`0xA4A1...20d5`) + Live ENSv2 `wardvault.eth` | Phase 4 | `VERIFIED` | Live on Sepolia (`wardvault.eth`, `trader-1`, `signals`, EAC verified) |
-| `DEP-06` | `GEMINI_API_KEY` | Phase 5 | `READY` | Already set in your shell env; we will verify quota in Phase 5 |
+| `DEP-06` | `GEMINI_API_KEY` (`@google/genai` `gemini-3.5-flash-lite`) | Phase 5 | `VERIFIED` | Live inference & Wall 1 structured outputs verified (6/6 tests passing) |
 | `DEP-07` | Blocky402 Testnet Facilitator (`api.testnet.blocky402.com`) | Phase 6 | `READY` | Open-access x402 v2; agent will ping `/supported` live in Phase 6 |
 | `DEP-08` | Vercel Account & Project Env Setup | Phase 10 | `ACTION REQUIRED` | Connect `0xPkhatri/Agent8` on Vercel & add server env vars |
 | `DEP-09` | ETHGlobal Hacker Pack, Dashboard & Demo Video | Phase 10 | `PENDING` | Claim Hacker Pack now (2x faucet!); record 2–4 min video & submit before cutoff |
@@ -104,7 +104,7 @@
 ---
 
 ### `DEP-06` — `GEMINI_API_KEY` (LLM API Key)
-- **Status:** `READY` *(Detected in shell environment during pre-plan check)*
+- **Status:** `VERIFIED` *(Verified live via `@google/genai@3.7.0` Interactions API on `gemini-3.5-flash-lite`; all 6 Wall 1 AI & adversarial tests passing)*
 - **What is needed:** Working Gemini API key for `MainStrategist`, `IsolationWardChecker`, and `IsolatedMemoryWriter` via `@google/genai`.
 - **Why it is needed:** Powers live autonomous trade reasoning and air-gapped Isolation Ward quote verification.
 - **Which phase requires it:** Phase 5 (and Phases 6, 8, 10).
