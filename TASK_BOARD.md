@@ -1,0 +1,111 @@
+# WardVault — Development Task Board (`TASK_BOARD.md`)
+
+> **Governance Rule:** Creating a plan does NOT authorize implementation. No phase may move to `IN PROGRESS` until explicitly authorized by the project owner. Do NOT mark any item `DONE` until real tests/verifications have executed and results are logged below.
+
+---
+
+## 1. Current Status Snapshot
+
+| Field | Value |
+| :--- | :--- |
+| **Current Authorized Phase** | **NONE (Planning Review Gate)** |
+| **Active Conversation** | Master Architecture & Planning |
+| **Last Updated** | 2026-12-05 |
+| **Git HEAD** | `b7a9c43` (`feat(web): scaffold Next.js frontend` on `origin/main`) |
+| **Live Deployment URL** | Not yet deployed (Phase 10) |
+
+---
+
+## 2. Phase Tracker
+
+| Phase | Name | Specialized Conversation | Status | Required External Deps | Commit SHA |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Plan** | Master Architecture & Planning Docs | Planning Lead | `AWAITING APPROVAL` | None | *(uncommitted)* |
+| **Phase 0** | Workspace Wiring, Shared Types & Hardhat Skeleton | Repo / Architecture | `PENDING` | `DEP-01` (Ready) | — |
+| **Phase 1** | Core Hedera Contracts (`WardVault`, `WardAmmDex`) & Local Tests | Smart Contracts | `PENDING` | None | — |
+| **Phase 2** | Hedera Testnet Deployment & On-Chain Verification | Smart Contracts / Hedera | `PENDING` | `DEP-02`, `DEP-03` | — |
+| **Phase 3** | Hedera Services — HCS Audit Black-Box & ERC-8004 | Hedera Integrations | `PENDING` | `DEP-02`, `DEP-03`, `DEP-04` | — |
+| **Phase 4** | ENSv2 on Sepolia (Subtree Fleet, ENSIP-25/26/28/31 & EAC) | ENSv2 Integrations | `PENDING` | `DEP-05` | — |
+| **Phase 5** | AI Strategist + Wall 1 Isolation Ward & Memory Guard | AI & Security | `PENDING` | `DEP-06` (Ready) | — |
+| **Phase 6** | x402 Paid Signal Agent, Streamable HTTP MCP & Core APIs | Backend / x402 / MCP | `PENDING` | `DEP-02..07` | — |
+| **Phase 7** | Frontend Research & Design Spec Approval *(NO CODE)* | Frontend Research & Design | `PENDING` | None | — |
+| **Phase 8** | Frontend Implementation (Glass-Box Dashboard) | Frontend Implementation | `PENDING` | Phase 6 + Phase 7 Approval | — |
+| **Phase 9** | *(Optional)* Hedera Schedule Service (`0x16b`) Keeperless Guard | Hedera / Contracts | `PENDING (OPTIONAL)` | `DEP-02` | — |
+| **Phase 10** | E2E QA, Live Vercel Deploy & ETHGlobal Submission | Final Integration & QA | `PENDING` | `DEP-08`, `DEP-09` | — |
+
+> **Parallelization Note (Only If Explicitly Authorized):** Once **Phase 0** is approved and complete, **Phase 1 (Contracts)**, **Phase 5 (AI Isolation Ward)**, and **Phase 7 (Frontend Research & Design — No Code)** have zero code overlap and can be authorized in separate specialized conversations if desired.
+
+---
+
+## 3. Blocked Tasks
+
+*None currently — awaiting owner review of planning documents and authorization of Phase 0.*
+
+---
+
+## 4. External Dependencies Summary
+
+Full setup instructions & secret-handling rules live in [EXTERNAL_DEPENDENCIES.md](./EXTERNAL_DEPENDENCIES.md).
+
+| ID | Dependency | Required By | Current Status |
+| :--- | :--- | :--- | :--- |
+| `DEP-01` | Public GitHub Repository (`0xPkhatri/Agent8`) | Phase 0 | `VERIFIED` |
+| `DEP-02` | Hedera Testnet Owner Account (ECDSA + Testnet HBAR) | Phase 2 | `ACTION REQUIRED` |
+| `DEP-03` | Hedera Testnet Trader Agent-1 Account (Dust HBAR Gas Only) | Phase 2 | `PENDING` |
+| `DEP-04` | Hedera Testnet Signal Agent Account (x402 `payTo` + ERC-8004) | Phase 3 | `PENDING` |
+| `DEP-05` | Sepolia Owner Wallet (Sepolia ETH + ENSv2 Payment Token/USDC) + Parent Namespace Choice | Phase 4 | `ACTION REQUIRED` |
+| `DEP-06` | `GEMINI_API_KEY` (LLM for Strategist & Wall 1 Checker) | Phase 5 | `READY` *(present in shell; verify quota)* |
+| `DEP-07` | Blocky402 Testnet Facilitator (`https://api.testnet.blocky402.com`) Reachability Check | Phase 6 | `PENDING` |
+| `DEP-08` | Vercel Account & Project Connected to GitHub + Env Vars | Phase 10 | `ACTION REQUIRED` |
+| `DEP-09` | ETHGlobal Hacker Dashboard Submission + 2–4 Min Human-Voiced Demo Video | Phase 10 | `PENDING` |
+
+---
+
+## 5. Decisions Awaiting Owner Approval
+
+1. **Master Plan Approval (`PLAN.md`):** Confirm the 11-phase roadmap (Phases 0–10) and two-track focus (**Hedera Smartest DeFi Agent + ENSv2**).
+2. **ENSv2 Parent Namespace Choice (`DEP-05`):** Choose desired `.eth` label on Sepolia ENSv2 (e.g., `wardvault.eth` or `<your-chosen-label>.eth`) and confirm whether to keep Sepolia-only or optionally add a Mainnet bonus name later.
+3. **Commit Planning Docs?** Confirm whether you want the 6 planning markdown files (`PLAN.md`, `PROJECT_CONTEXT.md`, `TASK_BOARD.md`, `EXTERNAL_DEPENDENCIES.md`, `SECURITY.md`, `DESIGN_SPEC.md`) + `wardvault_research.md` committed cleanly to `main` (recommended for ETHGlobal Round 1 git history auditing!).
+4. **Authorize First Milestone:** Explicitly authorize **Phase 0** (and optionally let us know if you'd like to start preparing `DEP-02` Hedera Portal + `DEP-05` Sepolia Faucet in parallel).
+
+---
+
+## 6. Test Results & On-Chain Verification Ledger
+
+*(Updated strictly after running real tests — never pre-filled.)*
+
+| Phase | Check / Test Executed | Result | Evidence (Log / HashScan / Etherscan Link) |
+| :--- | :--- | :--- | :--- |
+| Pre-Plan | Existing repo inspection (`git status`, `web/package.json`) | `PASSED` | Clean `main` at `b7a9c43`; Next.js `16.5.0` scaffold intact |
+
+---
+
+## 7. Mandatory Handoff Report Template (For Every Specialized Conversation)
+
+Every specialized Antigravity conversation MUST conclude its authorized phase with this exact report format, update `TASK_BOARD.md`, and **STOP** without starting the next phase:
+
+```markdown
+## Phase [N] Handoff Report — [Phase Name]
+
+- **Authorized Scope:** [Brief restatement of approved phase]
+- **Files Changed:**
+  - `path/to/file` — [what changed]
+- **Functionality Completed:**
+  - [Concrete verified behavior 1]
+  - [Concrete verified behavior 2]
+- **Tests Performed:**
+  - `[exact command run]`
+- **Actual Test Results:**
+  - [Exact pass/fail counts, real tx hashes, HashScan/Etherscan links]
+- **Acceptance Criteria Status:**
+  - [x] Criterion 1 — PASSED
+  - [ ] Criterion 2 — FAILED / PENDING (explain why)
+- **Known Limitations / Technical Notes:**
+  - [Any real limitation, caveat, or discovered API quirk]
+- **External Actions Required from Owner:**
+  - [Exact DEP-IDs needed before next phase, or "None"]
+- **Suggested Git Commit Message:**
+  - `<type>(<scope>): <concise summary>`
+- **Suggested Next Phase:**
+  - Phase [N+1] — [Name] *(Awaiting your explicit authorization)*
+```
