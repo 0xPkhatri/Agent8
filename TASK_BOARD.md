@@ -8,10 +8,10 @@
 
 | Field | Value |
 | :--- | :--- |
-| **Current Authorized Phase** | **Phase 6 — x402 Paid Signal Agent, Streamable HTTP MCP & Core Backend APIs (`IN PROGRESS`)** |
-| **Active Conversation** | Master Architecture & AI Isolation Ward (Phase 5) |
+| **Current Authorized Phase** | **NONE — Phase 6 Complete & Pushed, Awaiting Phase 7 Authorization** |
+| **Active Conversation** | Master Architecture & Backend APIs / x402 / MCP (Phase 6) |
 | **Last Updated** | 2026-12-06 |
-| **Git HEAD** | `4c2743b` (`feat(ens): deploy live Sepolia ENSv2 wardvault.eth fleet with ENSIP-25/26/28/31 and EAC` on `origin/main`) |
+| **Git HEAD** | `8201390` (`feat(ai): implement Main Strategist and Wall 1 Isolation Ward quote/memory verifier` on `origin/main`) |
 | **Live Deployment URL** | Not yet deployed (Phase 10) |
 
 ---
@@ -26,8 +26,8 @@
 | **Phase 2** | Hedera Testnet Deployment & On-Chain Verification | Smart Contracts / Hedera | `DONE` | `DEP-02`, `DEP-03` (Verified) | `5816e13` |
 | **Phase 3** | Hedera Services — HCS Audit Black-Box & ERC-8004 | Hedera Integrations | `DONE` | `DEP-02`, `DEP-03`, `DEP-04` (Verified) | `547a21a` |
 | **Phase 4** | ENSv2 on Sepolia (Subtree Fleet, ENSIP-25/26/28/31 & EAC) | ENSv2 Integrations | `DONE` | `DEP-05` (Verified) | `4c2743b` |
-| **Phase 5** | AI Strategist + Wall 1 Isolation Ward & Memory Guard | AI & Security | `DONE` | `DEP-06` (Verified) | *(committed in Phase 5)* |
-| **Phase 6** | x402 Paid Signal Agent, Streamable HTTP MCP & Core APIs | Backend / x402 / MCP | `IN PROGRESS` | `DEP-02..07` | — |
+| **Phase 5** | AI Strategist + Wall 1 Isolation Ward & Memory Guard | AI & Security | `DONE` | `DEP-06` (Verified) | `8201390` |
+| **Phase 6** | x402 Paid Signal Agent, Streamable HTTP MCP & Core APIs | Backend / x402 / MCP | `DONE` | `DEP-02..07` (Verified) | *(committed in Phase 6)* |
 | **Phase 7** | Frontend Research & Design Spec Approval *(NO CODE)* | Frontend Research & Design | `PENDING` | None | — |
 | **Phase 8** | Frontend Implementation (Glass-Box Dashboard) | Frontend Implementation | `PENDING` | Phase 6 + Phase 7 Approval | — |
 | **Phase 9** | *(Optional)* Hedera Schedule Service (`0x16b`) Keeperless Guard | Hedera / Contracts | `PENDING (OPTIONAL)` | `DEP-02` | — |
@@ -55,7 +55,7 @@ Full setup instructions & secret-handling rules live in [EXTERNAL_DEPENDENCIES.m
 | `DEP-04` | Hedera Testnet Signal Agent (`0.0.11749860`, 15 HBAR) | Phase 3 | `VERIFIED` |
 | `DEP-05` | Sepolia Owner Wallet (`0xA4A1...20d5`) & Live ENSv2 `wardvault.eth` | Phase 4 | `VERIFIED` |
 | `DEP-06` | `GEMINI_API_KEY` (`@google/genai` `gemini-3.5-flash-lite`) | Phase 5 | `VERIFIED` |
-| `DEP-07` | Blocky402 Testnet Facilitator (`https://api.testnet.blocky402.com`) Open-Access x402 v2 | Phase 6 | `READY` *(verified open-access; ping `/supported` in Phase 6)* |
+| `DEP-07` | Blocky402 Testnet Facilitator (`https://api.testnet.blocky402.com`) Open-Access x402 v2 | Phase 6 | `VERIFIED` |
 | `DEP-08` | Vercel Account & Project Connected to GitHub + Env Vars | Phase 10 | `ACTION REQUIRED` |
 | `DEP-09` | ETHGlobal Hacker Dashboard Submission + 2–4 Min Human-Voiced Demo Video | Phase 10 | `PENDING` |
 
@@ -63,8 +63,8 @@ Full setup instructions & secret-handling rules live in [EXTERNAL_DEPENDENCIES.m
 
 ## 5. Decisions Awaiting Owner Approval
 
-1. **Commit & Push Phase 5?** Confirm whether to commit and push Phase 5 (`feat(ai): implement Main Strategist and Wall 1 Isolation Ward quote/memory verifier`).
-2. **Authorize Next Phase:** Explicitly authorize **Phase 6 — x402 Paid Signal Agent, Streamable HTTP MCP Server & Core Backend APIs** (`DEP-07` Blocky402 testnet facilitator is open-access, zero API key needed!). *(Optionally we can also start Phase 7 Frontend Design Spec right after Phase 6.)*
+1. **Commit & Push Phase 6?** Confirm whether to commit and push Phase 6 (`feat(api): wire x402 Blocky402 signal agent, Streamable HTTP MCP server, and backend API routes`).
+2. **Authorize Phase 7 — Frontend Research & Design Spec (`DESIGN_SPEC.md`, DESIGN ONLY — NO CODE)?** Per `PLAN.md`, Phase 7 locks the visual direction, 3-Zone Glass-Box Visualizer layout, and component specs before writing any React/CSS UI in Phase 8. *(Zero manual external dependencies needed for Phase 7!)*
 
 ---
 
@@ -96,6 +96,8 @@ Full setup instructions & secret-handling rules live in [EXTERNAL_DEPENDENCIES.m
 | Phase 4 | `pnpm --dir web exec tsc --noEmit`, `pnpm --dir web lint`, `pnpm run test:shared` | `PASSED` | 0 TypeScript errors, 0 ESLint errors/warnings, **6/6 shared tests passed** |
 | Phase 5 | `pnpm --dir web test:ai` (Live Gemini + HCS + Adversarial Suite) | `PASSED` | **6/6 tests passed** (5.67s): HCS `0.0.11750527` rule hydration, $15 `ALLOW_DIRECT` + verbatim quote check, $40 `HOLD_FOR_REVIEW`, spoofed quote deterministic override (`QUOTE_VERIFICATION_FAILED`), hidden `1px` drain news `BLOCK_INJECTION`, memory-poisoning block + owner-backed memory allow |
 | Phase 5 | `pnpm --dir web exec tsc --noEmit`, `pnpm --dir web lint`, `pnpm run test:shared` | `PASSED` | 0 TypeScript errors, 0 ESLint errors/warnings, **6/6 shared tests passed** |
+| Phase 6 | `pnpm --dir web test:api` (Live E2E API, Blocky402 x402, Wall 1/2 & MCP Suite) | `PASSED` | **7/7 tests passed**: live `/api/health`, `/api/vault/state`, `/api/audit/hcs`, `/api/ens/resolve`, `/api/ens/fleet`; live x402 v2 Blocky402 Hedera settlement (`0.0.7162784@1796501605.063445034`); full live `/api/agent/run` (`ALLOW_DIRECT`, `quoteVerified=true`, swap `0x567c...9ce8`); `/api/redteam/inject` blocks `DRAIN_NEWS` & `MEMORY_POISON`; live `/api/redteam/rogue` on-chain revert (`0xda56...a2db`); Streamable HTTP `/api/mcp` `tools/list` + `propose_governed_trade` unsigned calldata |
+| Phase 6 | `pnpm --dir web exec tsc --noEmit`, `pnpm --dir web lint`, `pnpm run test:shared` | `PASSED` | 0 TypeScript errors, 0 ESLint errors/warnings, **6/6 shared tests passed** |
 
 ---
 

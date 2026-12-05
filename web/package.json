@@ -11,12 +11,17 @@
     "test:hedera": "tsx --test tests/hedera-services.test.ts",
     "setup:ens": "tsx scripts/setup-ensv2-sepolia.ts",
     "test:ens": "tsx --test tests/ensv2.test.ts",
-    "test:ai": "tsx --test tests/isolation-ward.test.ts"
+    "test:ai": "tsx --test tests/isolation-ward.test.ts",
+    "test:api": "tsx --test tests/api-e2e.test.ts"
   },
   "dependencies": {
     "@google/genai": "^3.7.0",
     "@hashgraph/hedera-agent-kit": "^4.2.0",
+    "@hashgraph/hedera-agent-kit-mcp": "^1.2.0",
     "@hiero-ledger/sdk": "^2.91.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@x402/core": "^2.33.0",
+    "@x402/hedera": "^2.33.0",
     "next": "16.5.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",

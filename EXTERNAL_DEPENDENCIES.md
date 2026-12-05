@@ -22,7 +22,7 @@
 | `DEP-04` | Hedera Testnet Signal Agent (`0.0.11749860`, 15 HBAR) | Phase 3 | `VERIFIED` | Created via HIP-583 (`0x2499...08f8`), ready for ERC-8004 & x402 `payTo` |
 | `DEP-05` | Sepolia Wallet (`0xA4A1...20d5`) + Live ENSv2 `wardvault.eth` | Phase 4 | `VERIFIED` | Live on Sepolia (`wardvault.eth`, `trader-1`, `signals`, EAC verified) |
 | `DEP-06` | `GEMINI_API_KEY` (`@google/genai` `gemini-3.5-flash-lite`) | Phase 5 | `VERIFIED` | Live inference & Wall 1 structured outputs verified (6/6 tests passing) |
-| `DEP-07` | Blocky402 Testnet Facilitator (`api.testnet.blocky402.com`) | Phase 6 | `READY` | Open-access x402 v2; agent will ping `/supported` live in Phase 6 |
+| `DEP-07` | Blocky402 Testnet Facilitator (`api.testnet.blocky402.com`) | Phase 6 | `VERIFIED` | Live x402 v2 HBAR settlement on Hedera Testnet (`0.0.7162784@...`) + Coinbase/Mirror Node feeds verified |
 | `DEP-08` | Vercel Account & Project Env Setup | Phase 10 | `ACTION REQUIRED` | Connect `0xPkhatri/Agent8` on Vercel & add server env vars |
 | `DEP-09` | ETHGlobal Hacker Pack, Dashboard & Demo Video | Phase 10 | `PENDING` | Claim Hacker Pack now (2x faucet!); record 2–4 min video & submit before cutoff |
 
@@ -116,7 +116,7 @@
 ---
 
 ### `DEP-07` — Blocky402 Testnet Facilitator & Live Price Feed
-- **Status:** `READY` *(Verified open-access via official docs; live `/supported` ping in Phase 6)*
+- **Status:** `VERIFIED` *(Verified live via `/supported`, `/verify`, and `/settle` with real Hedera Testnet settlement `0.0.7162784@1796501605.063445034`, plus live Coinbase public spot + Hedera Mirror Node exchange rate feeds)*
 - **What is needed:** Open-access Blocky402 testnet facilitator (`https://api.testnet.blocky402.com` — **no API key or account required**, `x402Version: 2`, supports `hedera:testnet` native HBAR `0.0.0` in tinybars & HTS USDC) and free public spot price API (e.g., Pyth Hermes `https://hermes.pyth.network` — no API key required).
 - **Why it is needed:** Settles x402 v2 HTTP 402 payments on Hedera Testnet (sponsoring network gas as fee payer) and feeds live real-world HBAR/BTC prices into the Signal Agent.
 - **Which phase requires it:** Phase 6.

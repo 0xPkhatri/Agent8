@@ -70,6 +70,8 @@ export async function publishHcsAuditEvent(
   const serialized = JSON.stringify(payload);
 
   const { client } = createHieroSdkClient("owner");
+  client.setMaxAttempts(2);
+  client.setRequestTimeout(5000);
   try {
     const tx = await new TopicMessageSubmitTransaction()
       .setTopicId(topicId)
@@ -141,4 +143,48 @@ export async function readHcsAuditEntries(
   }
 
   return { topicId, mirrorBaseUrl, entries };
+}
+
+/**
+ * Best-effort bounded-timeout HCS publisher for serverless/API routes.
+ * Publishes immutably when Hedera gRPC port 50211 is reachable (Mac terminal / Vercel),
+ * and returns `{ published: false, payloadHash }` without hanging if behind a gRPC-blocking proxy.
+ */
+export async function tryPublishHcsAuditEvent(
+  input: Omit<HcsAuditPayload, "schema" | "createdAt">,
+  timeoutMs = 5000,
+): Promise<{
+  published: boolean;
+  payloadHash: Hex;
+  sequenceNumber?: number;
+  mirrorUrl?: string;
+  skippedReason?: string;
+}> {
+  const payload: HcsAuditPayload = {
+    schema: "wardvault.audit.v1",
+    ...input,
+    createdAt: new Date().toISOString(),
+  };
+  const payloadHash = computeAuditPayloadHash(payload);
+
+  try {
+    const res = await Promise.race([
+      publishHcsAuditEvent(input),
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error("HCS gRPC timeout")), timeoutMs),
+      ),
+    ]);
+    return {
+      published: true,
+      payloadHash: res.payloadHash,
+      sequenceNumber: res.sequenceNumber,
+      mirrorUrl: res.mirrorUrl,
+    };
+  } catch (err) {
+    return {
+      published: false,
+      payloadHash,
+      skippedReason: err instanceof Error ? err.message : "HCS unavailable",
+    };
+  }
 }

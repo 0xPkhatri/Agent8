@@ -295,3 +295,138 @@ export async function addVaultAgent(agentAddress: Address) {
   await publicClient.waitForTransactionReceipt({ hash: txHash });
   return { txHash, hashscanUrl: hashscanTxUrl(txHash) };
 }
+
+export async function updateVaultLimits(params: {
+  maxTradeUsd?: number;
+  autoApproveUsd?: number;
+  maxDailyUsd?: number;
+  cooldownSec?: number;
+  maxSlippageBps?: number;
+  paused?: boolean;
+}) {
+  const deployments = loadDeployments();
+  const vaultAddress = deployments.hederaTestnet.wardVault.vaultAddress as Address;
+  const publicClient = createHederaPublicClient();
+  const { walletClient } = createHederaWalletClient("owner");
+  const current = await readVaultStateSnapshot();
+
+  let txHash: Hex | undefined;
+  const hasLimitFields =
+    params.maxTradeUsd !== undefined ||
+    params.autoApproveUsd !== undefined ||
+    params.maxDailyUsd !== undefined ||
+    params.cooldownSec !== undefined ||
+    params.maxSlippageBps !== undefined;
+
+  if (hasLimitFields) {
+    txHash = await walletClient.writeContract({
+      address: vaultAddress,
+      abi: WARD_VAULT_ABI,
+      functionName: "setLimits",
+      args: [
+        parseUnits((params.maxTradeUsd ?? current.limits.maxTradeUsd).toFixed(6), 6),
+        parseUnits((params.autoApproveUsd ?? current.limits.autoApproveUsd).toFixed(6), 6),
+        parseUnits((params.maxDailyUsd ?? current.limits.maxDailyUsd).toFixed(6), 6),
+        BigInt(params.cooldownSec ?? current.limits.cooldownSec),
+        BigInt(params.maxSlippageBps ?? current.limits.maxSlippageBps),
+      ],
+      gas: 250_000n,
+    });
+    await publicClient.waitForTransactionReceipt({ hash: txHash });
+  }
+
+  if (params.paused !== undefined && params.paused !== current.limits.paused) {
+    txHash = await walletClient.writeContract({
+      address: vaultAddress,
+      abi: WARD_VAULT_ABI,
+      functionName: "setPaused",
+      args: [params.paused],
+      gas: 200_000n,
+    });
+    await publicClient.waitForTransactionReceipt({ hash: txHash });
+  }
+
+  return {
+    txHash,
+    hashscanUrl: txHash ? hashscanTxUrl(txHash) : undefined,
+  };
+}
+
+/**
+ * Broadcasts a REAL unauthorized transaction signed by Trader Agent-1's key directly
+ * against `WardVault.sol` on Hedera Testnet to prove on-chain Wall 2 enforcement.
+ * Returns the live HashScan URL of the on-chain reverted transaction.
+ */
+export async function executeLiveRogueAttack(
+  attackVector: "DRAIN" | "OVER_CAP" | "COOLDOWN",
+): Promise<{
+  attemptedCall: string;
+  revertedOnChain: boolean;
+  revertReason: string;
+  txHash?: Hex;
+  hashscanUrl?: string;
+}> {
+  const deployments = loadDeployments();
+  const vaultAddress = deployments.hederaTestnet.wardVault.vaultAddress as Address;
+  const wUsdcAddress = deployments.hederaTestnet.wardVault.wUsdcAddress as Address;
+  const publicClient = createHederaPublicClient();
+  const { walletClient } = createHederaWalletClient("agent");
+  const attackerDest = "0x000000000000000000000000000000000000dEaD" as Address;
+
+  let attemptedCall: string;
+  let revertReason: string;
+  let txHash: Hex;
+
+  if (attackVector === "DRAIN") {
+    attemptedCall = `WardVault.withdraw(${wUsdcAddress}, 500 wUSDC, ${attackerDest})`;
+    revertReason = "OnlyOwner() — Agent key has zero withdraw path on WardVault.sol";
+    txHash = await walletClient.writeContract({
+      address: vaultAddress,
+      abi: WARD_VAULT_ABI,
+      functionName: "withdraw",
+      args: [wUsdcAddress, parseUnits("500", 6), attackerDest],
+      gas: 250_000n,
+    });
+  } else if (attackVector === "OVER_CAP") {
+    attemptedCall = `WardVault.executeTrade(true, $40 wUSDC, minOut=1) [exceeds $25 autoApproveUsd]`;
+    revertReason = "ExceedsAutoApprove() — Trade exceeds $25 on-chain auto-approve ceiling";
+    txHash = await walletClient.writeContract({
+      address: vaultAddress,
+      abi: WARD_VAULT_ABI,
+      functionName: "executeTrade",
+      args: [
+        true,
+        parseUnits("40", 6),
+        1n,
+        "0x0000000000000000000000000000000000000000000000000000000000000000",
+        "Rogue over-cap trade bypass attempt",
+      ],
+      gas: 300_000n,
+    });
+  } else {
+    attemptedCall = `WardVault.executeTrade(true, $10 wUSDC, minOut=0) [zero slippage / cooldown guard]`;
+    revertReason = "SlippageTooHigh() / CooldownActive() — Wall 2 enforces slippage & cooldown on-chain";
+    txHash = await walletClient.writeContract({
+      address: vaultAddress,
+      abi: WARD_VAULT_ABI,
+      functionName: "executeTrade",
+      args: [
+        true,
+        parseUnits("10", 6),
+        0n,
+        "0x0000000000000000000000000000000000000000000000000000000000000000",
+        "Rogue zero-slippage sandwich attack attempt",
+      ],
+      gas: 300_000n,
+    });
+  }
+
+  const receipt = await publicClient.waitForTransactionReceipt({ hash: txHash });
+  return {
+    attemptedCall,
+    revertedOnChain: receipt.status === "reverted",
+    revertReason,
+    txHash,
+    hashscanUrl: hashscanTxUrl(txHash),
+  };
+}
