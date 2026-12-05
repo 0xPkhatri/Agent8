@@ -1,0 +1,52 @@
+# Environment & Secrets (NEVER commit keys)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+secrets.json
+private-key*
+
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Next.js / Web Builds
+.next/
+out/
+dist/
+build/
+.vercel/
+.turbo/
+
+# Foundry / Hardhat / Smart Contracts
+cache/
+broadcast/
+artifacts/
+typechain-types/
+coverage/
+lcov.info
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# OS & Editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+
+# Local Hackathon Reference Notes (kept local only)
+hackathon_brief.md
+workshop_notes.md
