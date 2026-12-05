@@ -13,10 +13,10 @@
       "validationRegistry": "0x18df085d85c586e9241e0cd121ca422f571c2da6"
     },
     "wardVault": {
-      "vaultAddress": null,
-      "dexAddress": null,
-      "wHbarAddress": null,
-      "wUsdcAddress": null,
+      "vaultAddress": "0xa54ec6Ff020A7682642D0f1456f392D6398150Da",
+      "dexAddress": "0x96D5c57999027AcE4B80c06E3CD6bc2118175B0e",
+      "wHbarAddress": "0xa6A95Cd6B7AEFaa5F39CC86531aB0256f733C05e",
+      "wUsdcAddress": "0xb4585e3eF74Ee7BCc1b3349211210908bf318316",
       "schedulerAddress": null,
       "hcsAuditTopicId": null,
       "trader1AgentId": null,

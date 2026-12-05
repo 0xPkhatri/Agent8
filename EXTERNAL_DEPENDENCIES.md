@@ -17,9 +17,9 @@
 | ID | Dependency | Required Phase | Status | Action Needed From You |
 | :--- | :--- | :--- | :--- | :--- |
 | `DEP-01` | Public GitHub Repo (`0xPkhatri/Agent8`) | Phase 0 | `VERIFIED` | Confirm repo visibility is **Public** on GitHub |
-| `DEP-02` | Hedera Testnet Owner Account (`0.0.11749377`, ECDSA + 1000 HBAR) | Phase 2 | `READY` | Created on `portal.hedera.com`; copy `HEDERA_OWNER_*` into local `contracts/.env` & `web/.env.local` |
-| `DEP-03` | Hedera Testnet Trader Agent-1 Account | Phase 2 | `PENDING` | Can be generated locally via script in Phase 2 & funded with dust HBAR from `DEP-02` |
-| `DEP-04` | Hedera Testnet Signal Agent Account | Phase 3 | `PENDING` | Can be generated locally via script in Phase 3 & funded with dust HBAR from `DEP-02` |
+| `DEP-02` | Hedera Testnet Owner Account (`0.0.11749377`, ECDSA) | Phase 2 | `VERIFIED` | Live on HashScan (`0xEE52...5136`), deployed WardVault & funded agents |
+| `DEP-03` | Hedera Testnet Trader Agent-1 (`0.0.11749859`, 30 HBAR dust gas) | Phase 2 | `VERIFIED` | Created via HIP-583 (`0x014F...D797`), registered on `WardVault` |
+| `DEP-04` | Hedera Testnet Signal Agent (`0.0.11749860`, 15 HBAR) | Phase 3 | `VERIFIED` | Created via HIP-583 (`0x2499...08f8`), ready for ERC-8004 & x402 `payTo` |
 | `DEP-05` | Sepolia Wallet + Sepolia ETH + ENSv2 Namespace | Phase 4 | `ACTION REQUIRED` | Fund Sepolia wallet via ETHGlobal faucet & pick parent `.eth` label |
 | `DEP-06` | `GEMINI_API_KEY` | Phase 5 | `READY` | Already set in your shell env; we will verify quota in Phase 5 |
 | `DEP-07` | Blocky402 Testnet Facilitator (`api.testnet.blocky402.com`) | Phase 6 | `READY` | Open-access x402 v2; agent will ping `/supported` live in Phase 6 |
@@ -43,7 +43,7 @@
 ---
 
 ### `DEP-02` — Hedera Testnet Owner Account (ECDSA + Testnet HBAR)
-- **Status:** `READY` *(Account `0.0.11749377` / EVM `0xee52ebf158ca114ee800e5be54dce6d0135d5136` created with 1,000 Testnet HBAR; awaiting local `.env` paste + Phase 2 RPC verification)*
+- **Status:** `VERIFIED` *(Account `0.0.11749377` / EVM `0xEE52EBf158ca114eE800e5BE54dCe6d0135d5136` verified live via Mirror Node & deployed WardVault on chain `296`)*
 - **What is needed:** One Hedera Testnet ECDSA Account ID (`0.0.xxxxxx`), corresponding EVM `0x` address, and ECDSA hex private key funded with Testnet HBAR (~1,000 HBAR free from portal).
 - **Why it is needed:** Deploys `WardVault.sol` and `WardAmmDex.sol`, sets guardrails, approves large pending trades, creates the HCS Audit Topic, and funds dust gas for Agent-1 and Signal Agent.
 - **Which phase requires it:** Phase 2 (and Phases 3, 6, 9, 10).
@@ -62,7 +62,7 @@
 ---
 
 ### `DEP-03` — Hedera Testnet Trader Agent-1 Account (Dust Gas Key)
-- **Status:** `PENDING` *(Can be generated cleanly in Phase 2 without manual signup)*
+- **Status:** `VERIFIED` *(Created via HIP-583: Account `0.0.11749859` / EVM `0x014F9ca762a9cCee63bDCC58226D047b3700D797`, funded 30 HBAR, registered on `WardVault`)*
 - **What is needed:** A **separate** ECDSA private key & Hedera Testnet Account ID (`0.0.yyyyyy`) dedicated to `trader-1.<ns>.eth` (and optionally a fresh key for Gen-2 `trader-2.<ns>.eth`).
 - **Why it is needed:** Enforces real least-privilege key separation — Owner owns the Vault, while Agent-1 only holds dust HBAR for gas and zero withdrawal capability (critical for proving Rogue Key reverts!).
 - **Which phase requires it:** Phase 2 (and Phases 3, 6, 10).
@@ -74,7 +74,7 @@
 ---
 
 ### `DEP-04` — Hedera Testnet Signal Agent Account (`signals.<ns>.eth`)
-- **Status:** `PENDING` *(Generated in Phase 3 alongside `DEP-03`)*
+- **Status:** `VERIFIED` *(Created via HIP-583: Account `0.0.11749860` / EVM `0x24993C60AbbdBE9734F10D0f52b45440994E08f8`, funded 15 HBAR, synced to local `.env`)*
 - **What is needed:** A separate Hedera Testnet ECDSA Account ID (`0.0.zzzzzz`) to act as the `payTo` recipient for x402 Signal Agent payments and hold its own ERC-8004 Identity NFT.
 - **Why it is needed:** Demonstrates genuine multi-agent coordination & x402 micropayments between two distinct on-chain agent accounts (`trader-1` → `signals`) on HashScan.
 - **Which phase requires it:** Phase 3 (ERC-8004 registration) & Phase 6 (x402 `payTo`).

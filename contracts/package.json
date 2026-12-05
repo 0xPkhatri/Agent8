@@ -5,7 +5,12 @@
   "scripts": {
     "compile": "CI=true hardhat compile",
     "test": "CI=true hardhat test",
-    "clean": "CI=true hardhat clean"
+    "clean": "CI=true hardhat clean",
+    "create-agents": "CI=true hardhat run scripts/create-agent-accounts.ts --network hederaTestnet",
+    "deploy:testnet": "CI=true hardhat run scripts/deploy.ts --network hederaTestnet",
+    "configure:testnet": "CI=true hardhat run scripts/configure-vault.ts --network hederaTestnet",
+    "verify:testnet": "CI=true hardhat run scripts/verify-live.ts --network hederaTestnet",
+    "rogue:testnet": "CI=true hardhat run scripts/rogue-attack.ts --network hederaTestnet"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-toolbox": "^5.0.0",
@@ -13,5 +18,8 @@
     "hardhat": "^2.22.19",
     "ts-node": "^10.9.2",
     "typescript": "^5.8.2"
+  },
+  "dependencies": {
+    "@hiero-ledger/sdk": "^2.91.0"
   }
 }

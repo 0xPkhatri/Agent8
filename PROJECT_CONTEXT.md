@@ -217,9 +217,13 @@ export interface HcsAuditEntry {
 
 ## 8. Current Project Status
 
-- **Active Phase:** **Phase 1 Complete (10/10 local Hardhat tests passing) — Awaiting Owner Authorization for Phase 2** (Hedera Testnet deployment).
-- **Existing Code in Repo:** Root workspace (`pnpm-workspace.yaml`, `package.json`), `.env.example`, `config/deployments.json`, `@wardvault/shared` (6/6 tests passing), `@wardvault/contracts` (`TestToken.sol`, `WardAmmDex.sol`, `WardVault.sol`, 10/10 local Hardhat security tests passing), untouched Next.js 16.5 scaffold (`web/`), and planning docs.
-- **Live Deployments:** None yet (Phase 2 deploys to Hedera Testnet `296`).
+- **Active Phase:** **Phase 2 Complete & Live on Hedera Testnet (`296`) — Awaiting Owner Authorization for Phase 3**.
+- **Existing Code in Repo:** Root workspace (`pnpm-workspace.yaml`, `package.json`), `.env.example`, `config/deployments.json` (live Hedera addresses populated), `@wardvault/shared` (6/6 tests passing), `@wardvault/contracts` (10/10 local tests + live Hedera Testnet deployment, verification & rogue-attack scripts passing), untouched Next.js 16.5 scaffold (`web/`), and planning docs.
+- **Live Deployments (Hedera Testnet `296`):**
+  - `WardVault`: `0xa54ec6Ff020A7682642D0f1456f392D6398150Da`
+  - `WardAmmDex`: `0x96D5c57999027AcE4B80c06E3CD6bc2118175B0e`
+  - `wHBAR`: `0xa6A95Cd6B7AEFaa5F39CC86531aB0256f733C05e` · `wUSDC`: `0xb4585e3eF74Ee7BCc1b3349211210908bf318316`
+  - Accounts: Owner `0.0.11749377` · Agent-1 `0.0.11749859` · Signal Agent `0.0.11749860`
 
 ---
 
