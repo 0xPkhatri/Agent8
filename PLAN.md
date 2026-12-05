@@ -105,8 +105,9 @@
 - **Monorepo & Runtime:** Existing `pnpm@10.10.0` workspace, Node.js `v26.12.1`, TypeScript `^5`
 - **Web Framework:** Existing `web/` scaffold — **Next.js `16.5.0`** (App Router), **React `19.3.1`**, **Tailwind CSS `4.3.3`**, ESLint `^10` *(must follow `web/node_modules/next/dist/docs/` per `web/AGENTS.md`)*
 - **Smart Contracts:** Hardhat + Solidity `^0.8.24` (compiled & deployed to Hedera Testnet RPC `https://testnet.hashio.io/api`, Chain ID `296`)
-- **Hedera Libraries:** `@hashgraph/sdk`, `viem`, `@x402/core`, `@x402/hedera` (with Blocky402 testnet facilitator `https://api.testnet.blocky402.com` + self-hosted fallback)
-- **ENSv2 Libraries:** `viem` targeting Sepolia (`11155111`) ENSv2 contracts + ERC-7930 interoperable address encoding helpers
+- **Hedera Libraries:** `@hiero-ledger/sdk` (Project Hiero official JS SDK), `@hashgraph/hedera-agent-kit` (v4 modular plugins: `coreConsensusPlugin`, `coreConsensusQueryPlugin`, `coreEVMPlugin`, `coreAccountQueryPlugin` + `AgentMode.AUTONOMOUS` / `AgentMode.RETURN_BYTES`), `@hashgraph/hedera-agent-kit-mcp` (`HederaMCPToolkit`), `viem`, `@x402/core`, `@x402/hedera` (x402 v2 with open-access Blocky402 testnet facilitator `https://api.testnet.blocky402.com` + self-hosted fallback)
+- **ENSv2 Libraries:** `viem` targeting Sepolia (`11155111`) ENSv2 contracts (`PermissionedResolver` DNS-encoded calls, `UserRegistry` ERC-1155 + `setSubregistry()`, `UniversalResolverV2`) + ENSIP-24 `data()`/`setData()` & ERC-7930 binary codecs (informed by official `docs.ens.domains/llms.txt` and `ensdomains/ens-cli` unsigned-calldata pattern)
+- **Official AI-Builder References:** `docs.hedera.com/mcp` & `docs.hedera.com/llms.txt`, `github.com/hedera-dev/hedera-skills`, `docs.ens.domains/llms.txt` & `docs.ens.domains/building-with-ai/`
 - **AI / LLM:** `@google/genai` using `GEMINI_API_KEY` (`gemini-4-hydrogen` / `gemini-3.5-flash-lite` with strict JSON schema output)
 - **MCP:** `@modelcontextprotocol/sdk` (Streamable HTTP transport)
 - **State Persistence:** Lightweight JSON/SQLite-free server state backed by **on-chain source of truth** (Hedera Vault state + HCS Mirror Node + Sepolia ENSv2) + in-memory/Upstash-optional session log for Vercel serverless compatibility *(see Risk #5 in Section 20)*
@@ -239,7 +240,8 @@ Detailed security invariants live in [SECURITY.md](./SECURITY.md). At a high lev
 | **Hedera Consensus Service (HCS)** | Dedicated Testnet Topic (created in Phase 3) | Tamper-evident audit black-box logging every Wall 1 verdict, quote proof hash, blocked attack, x402 receipt, and trade tx; queried via `https://testnet.mirrornode.hedera.com/api/v1/topics/<topicId>/messages`. |
 | **ERC-8004 Identity Registry** | `0x4c74ebd72921d537159ed2053f46c12a7d8e5923` *(verified from Hedera workshop)* | Mints ERC-721 `agentId` NFTs for `trader-1`, `signals`, and spawned Gen-2 agents; stores registration metadata pointing to A2A/MCP endpoint & ENSv2 name. |
 | **ERC-8004 Reputation Registry** | `0xc565edcba77e3abeade40bfd6cf6bf583b3293e0` *(verified from Hedera workshop)* | Pre-authorized `FeedbackAuth` + `giveFeedback()` after x402 signal purchases, referencing HCS Mirror Node URI. |
-| **x402 Settlement** | `@x402/hedera` + Blocky402 (`https://api.testnet.blocky402.com`) | Gas-sponsored HTTP 402 micropayments in Testnet HBAR (`0.0.0`) or Testnet USDC (`0.0.429274`). |
+| **Hedera Agent Kit (v4)** | `@hashgraph/hedera-agent-kit` + `@hashgraph/hedera-agent-kit-mcp` | Modular Hedera plugins (`coreConsensusPlugin`, `coreEVMPlugin`, `coreAccountQueryPlugin`), dual `AgentMode` (`AUTONOMOUS` for dust-gas routine agent actions, `RETURN_BYTES` for non-custodial human-signed flows), and `HederaMCPToolkit` integration. |
+| **x402 Settlement (v2)** | `@x402/core` + `@x402/hedera` + Blocky402 (`https://api.testnet.blocky402.com`) | Open-access testnet facilitator (no API key required), `x402Version: 2`, native Testnet HBAR (`asset: 0.0.0`, tinybars) or HTS USDC (`0.0.429274`). |
 | **Hedera Schedule Service (HSS)** | System Contract `0x000000000000000000000000000000000000016b` | *(Phase 9)* Native on-chain scheduled safety check (`scheduleCall`, `responseCode == 22`). |
 
 ---
@@ -249,18 +251,18 @@ Detailed security invariants live in [SECURITY.md](./SECURITY.md). At a high lev
 Verified Sepolia ENSv2 core deployments (to be double-checked live via RPC in Phase 4):
 - `RootRegistry`: `0x2553c09be6447beffdb86fa622ad41fb8f77a91e`
 - `ETHRegistry`: `0xd4ebcbbdf463c9c45784603db0ddd499bc44a8b4`
-- `ETHRegistrar`: `0xf633e7fc17e2bbe0d0965d18ec1821dcb754a3d3` *(note: uses ERC-20 stablecoin approval on ENSv2 — verify exact Sepolia payment token in Phase 4!)*
+- `ETHRegistrar`: `0xf633e7fc17e2bbe0d0965d18ec1821dcb754a3d3` *(uses ERC-20 stablecoin approval on ENSv2 — on Sepolia, official `MockUSDC` can be freely minted on-chain before calling `approve()` + register!)*
 - `UniversalResolverV2`: `0x06fdd07f007adac667177b46ab2eb9a75132cfd5`
 - `VerifiableFactory`: `0xda70306c98e97ece36f997a21368e53298572991`
 
-**ENSv2 Capabilities Implemented in Phase 4:**
-1. **Parent Namespace + Subtree Fleet (`UserRegistry`):** Deploy a `UserRegistry` + `Resolver` proxy for `<namespace>.eth`; register `trader-1.<ns>.eth` and `signals.<ns>.eth`; support dynamic on-chain spawning of `trader-2.<ns>.eth` (Gen-2 replacement).
-2. **Enhanced Access Control (EAC):** Delegate scoped record-update role to each active agent's EOA so it can update *only* its status/telemetry record; revoke EAC role automatically during Quarantine *(accounting for `TokenRegenerated` mutable `tokenId` behavior!)*.
-3. **Full ENSIP Agent Profile:**
-   - **`ENSIP-25`:** Text key `agent-registration[<ERC-7930 eip155:296:0x4c74ebd72921d537159ed2053f46c12a7d8e5923>][<agentId>]` = `"1"` (bidirectional anti-spoofing verification against Hedera ERC-8004).
-   - **`ENSIP-26`:** `agent-context` (policy summary & capabilities) + `agent-endpoint[mcp]` (`https://<deployed-host>/api/mcp`).
-   - **`ENSIP-28`:** Owned account record `account[<ERC-7930 eip155:296>][0]` = `WardVault.sol` address (with signed consent metadata).
-   - **`ENSIP-31`:** Preferred payment rails (Hedera Testnet HBAR / USDC).
+**ENSv2 Capabilities Implemented in Phase 4 (Per Official ENSIP Specs):**
+1. **Parent Namespace + Subtree Fleet (`UserRegistry`):** Deploy a per-name `UserRegistry` (UUPS proxy, ERC-1155 tokenized subnames with individual owners/expirations) and a `PermissionedResolver` proxy via `VerifiableFactory`; attach subregistry via `setSubregistry()`; register `trader-1.<ns>.eth` and `signals.<ns>.eth`; support dynamic on-chain spawning of `trader-2.<ns>.eth` (Gen-2 replacement). *(Note: `PermissionedResolver` updates require **DNS-encoded** name format.)*
+2. **Enhanced Access Control (EAC):** Delegate fine-grained **`ROLE_SET_TEXT`** on the agent's `PermissionedResolver` to each active agent's EOA so it can update *only* its status/telemetry text record; revoke EAC role automatically during Quarantine *(accounting for `TokenRegenerated` mutable `tokenId` behavior!)*.
+3. **Full ENSIP Agent Profile (Exact Record Methods & Encodings):**
+   - **`ENSIP-25` (`text()` record):** Key `agent-registration[<ERC-7930 eip155:296:0x4c74ebd72921d537159ed2053f46c12a7d8e5923>][<agentId>]` = `"1"` (bidirectional anti-spoofing verification against Hedera ERC-8004).
+   - **`ENSIP-26` (`text()` records):** `agent-context` (policy summary & capabilities) + `agent-endpoint[mcp]` (`https://<deployed-host>/api/mcp`).
+   - **`ENSIP-28` (`ENSIP-24 data()` / `setData()` record):** Key `account[<ERC-7930 eip155:296>][0]` storing `WardVault.sol` address, paired with **EIP-712 / cryptographic owner-signed consent verification** (so clients never blindly trust unverified account claims).
+   - **`ENSIP-31` (`ENSIP-24 data()` / `setData()` record):** Reserved key **`payment-preference`** storing **concatenated ERC-7930 binary entries with NO delimiters** (`E1 || E2 || ... || En`, e.g., Hedera Testnet native HBAR chain ID + Testnet USDC interoperable address).
 
 ---
 
@@ -274,12 +276,12 @@ Verified Sepolia ENSv2 core deployments (to be double-checked live via RPC in Ph
 5. Server returns `200 OK` + `PAYMENT-RESPONSE` receipt header + live risk/volatility JSON (`btcPriceUsd`, `hbarPriceUsd`, `volatilityScore`, `regime`, `timestamp`) + HashScan tx link.
 
 ### 11.2 Streamable HTTP MCP Server (`POST /api/mcp`)
-- Built with `@modelcontextprotocol/sdk` over Streamable HTTP (no stdio/SSE required).
+- Built with `@modelcontextprotocol/sdk` + official **`@hashgraph/hedera-agent-kit-mcp` (`HederaMCPToolkit`)** over Streamable HTTP (no stdio/SSE required).
 - Advertised live in ENSv2 `ENSIP-26` (`agent-endpoint[mcp]`).
-- Exposes 4 governed tools:
-  1. `resolve_agent(ensName)` — resolves ENSv2 profile + verifies ENSIP-25 against Hedera ERC-8004.
+- Exposes 4 governed WardVault tools (plus read-only Hedera Agent Kit query tools via `coreConsensusQueryPlugin` / `coreAccountQueryPlugin` and safe `AgentMode.RETURN_BYTES` unsigned-tx output for sensitive owner actions):
+  1. `resolve_agent(ensName)` — resolves ENSv2 profile (`text()` + ENSIP-24 `data()`) + verifies ENSIP-25 against Hedera ERC-8004 + checks ENSIP-28 signed consent.
   2. `get_vault_status()` — reads live `WardVault.sol` balances, limits, active/quarantined agents, pending proposals.
-  3. `propose_governed_trade(instruction, pair, amountUsd)` — runs Wall 1 Isolation Ward quote check + executes or queues on Wall 2 + logs to HCS.
+  3. `propose_governed_trade(instruction, pair, amountUsd)` — runs Wall 1 Isolation Ward quote check + executes (`AUTONOMOUS` within auto-cap) or queues (`RETURN_BYTES` / pending proposal) on Wall 2 + logs to HCS.
   4. `read_audit_trail(limit)` — reads latest immutable entries directly from Hedera Mirror Node HCS topic.
 
 ---
@@ -366,9 +368,9 @@ All human actions, wallets, faucets, and environment variables are tracked in [E
 
 ---
 
-### Phase 3: Hedera Services Layer — HCS Audit Black-Box & ERC-8004 Identity/Reputation
-- **Objective:** Wire real Hedera Consensus Service (HCS) immutable audit logging and live Hedera Testnet ERC-8004 Identity + Reputation registries.
-- **Features Included:** HCS Topic creation script, `hcs.ts` (publish structured audit event + read Mirror Node feed), `erc8004.ts` (register `trader-1` and `signals` on `0x4c74...`, issue signed `FeedbackAuth`, submit `giveFeedback` on `0xc565...` pointing to HCS Mirror Node URI).
+### Phase 3: Hedera Services Layer — HCS Audit Black-Box, Hedera Agent Kit v4 & ERC-8004
+- **Objective:** Wire real Hedera Consensus Service (HCS) immutable audit logging via `@hiero-ledger/sdk` + `@hashgraph/hedera-agent-kit` (v4 plugins) and live Hedera Testnet ERC-8004 Identity + Reputation registries.
+- **Features Included:** HCS Topic creation script (`@hiero-ledger/sdk`), `hcs.ts` (publish structured audit event via `coreConsensusPlugin` / SDK + read Mirror Node feed), `agent-kit.ts` (modular Hedera Agent Kit v4 setup with `AgentMode.AUTONOMOUS` for dust-gas agent & `AgentMode.RETURN_BYTES` for non-custodial human-signed flows), `erc8004.ts` (register `trader-1` and `signals` on `0x4c74...`, issue signed `FeedbackAuth`, submit `giveFeedback` on `0xc565...` pointing to HCS Mirror Node URI).
 - **Features Excluded:** x402 payments, HSS `0x16b`, ENSv2, AI, frontend.
 - **Files Created/Modified:** `web/src/lib/hedera/client.ts`, `web/src/lib/hedera/hcs.ts`, `web/src/lib/hedera/erc8004.ts`, `web/src/lib/hedera/vault.ts`, `contracts/scripts/setup-hedera-services.ts`, `config/deployments.json`, `web/tests/hedera-services.test.ts`.
 - **Dependencies:** Phase 2 complete.
@@ -382,8 +384,8 @@ All human actions, wallets, faucets, and environment variables are tracked in [E
 ---
 
 ### Phase 4: ENSv2 Integration on Sepolia (Subtree Fleet, ENSIP-25/26/28/31 & EAC)
-- **Objective:** Register our real ENSv2 parent namespace on Sepolia, deploy `UserRegistry` + `Resolver`, spawn live agent subnames (`trader-1`, `signals`), write ENSIP-25/26/28/31 records, and implement live EAC delegation + quarantine/respawn.
-- **Features Included:** Live Sepolia ENSv2 contract ABI verification, setup script for parent `.eth` registration + `UserRegistry`/`Resolver` deployment, `web/src/lib/ens/` module (live resolution via `UniversalResolverV2`, ENSIP-25 bidirectional verification against Hedera ERC-8004 `eip155:296:0x4c74...`, ENSIP-26/28/31 read/write, dynamic subname spawn `trader-2`, EAC role grant/revoke handling `TokenRegenerated`).
+- **Objective:** Register our real ENSv2 parent namespace on Sepolia (using freely mintable `MockUSDC` + `ETHRegistrar`), deploy `UserRegistry` (ERC-1155, `setSubregistry()`) + `PermissionedResolver` (DNS-encoded), spawn live agent subnames (`trader-1`, `signals`), write exact ENSIP-25/26 (`text()`) + ENSIP-28/31 (`ENSIP-24 data()`/`setData()`), and implement live `ROLE_SET_TEXT` EAC delegation + quarantine/respawn.
+- **Features Included:** Live Sepolia ENSv2 contract ABI & `MockUSDC` verification (using `docs.ens.domains/llms.txt`), setup script for `MockUSDC` mint + `ETHRegistrar` parent `.eth` registration + `UserRegistry`/`PermissionedResolver` deployment, `web/src/lib/ens/` module (live resolution via `UniversalResolverV2`, ENSIP-25 bidirectional verification against Hedera ERC-8004 `eip155:296:0x4c74...`, ENSIP-26 `text()` read/write, ENSIP-28 `data("account[...]")` + EIP-712 signed consent verification, ENSIP-31 `data("payment-preference")` concatenated ERC-7930 binary codec, dynamic subname spawn `trader-2`, EAC `ROLE_SET_TEXT` grant/revoke handling `TokenRegenerated`).
 - **Features Excluded:** AI agent, x402, frontend UI, Mainnet ENSv2 deployment (optional later).
 - **Files Created/Modified:** `web/src/lib/ens/contracts.ts`, `web/src/lib/ens/ensip.ts`, `web/src/lib/ens/resolver.ts`, `web/src/lib/ens/fleet.ts`, `contracts/scripts/setup-ensv2-sepolia.ts`, `config/deployments.json`, `web/tests/ensv2.test.ts`.
 - **Dependencies:** Phase 3 complete (needs real Hedera ERC-8004 `agentId`s + `WardVault` address for ENSIP-25 & ENSIP-28!).
@@ -412,10 +414,10 @@ All human actions, wallets, faucets, and environment variables are tracked in [E
 ---
 
 ### Phase 6: x402 Paid Signal Agent, Streamable HTTP MCP Server & Backend API Routes
-- **Objective:** Connect all backend layers (ENSv2 + x402 + Wall 1 + Wall 2 + HCS + ERC-8004) into working Next.js 16 API routes and a live Streamable HTTP MCP server.
+- **Objective:** Connect all backend layers (ENSv2 + x402 v2 + Wall 1 + Wall 2 + HCS + Hedera Agent Kit v4 + ERC-8004) into working Next.js 16 API routes and a live Streamable HTTP MCP server.
 - **Features Included:**
-  - `POST /api/signals/risk`: x402-protected Hedera risk/volatility endpoint using `@x402/hedera` + Blocky402 testnet facilitator (with verified self-hosted fallback if needed).
-  - `POST /api/mcp`: Streamable HTTP MCP server exposing the 4 governed tools.
+  - `POST /api/signals/risk`: x402 v2-protected Hedera risk/volatility endpoint using `@x402/core` + `@x402/hedera` (`ExactHederaScheme`) + open-access Blocky402 testnet facilitator (`https://api.testnet.blocky402.com`, `hedera:testnet`, HBAR `0.0.0` / USDC) with self-hosted `@hiero-ledger/sdk` fallback.
+  - `POST /api/mcp`: Streamable HTTP MCP server combining `@modelcontextprotocol/sdk` + `@hashgraph/hedera-agent-kit-mcp` (`HederaMCPToolkit`) exposing WardVault's 4 governed tools + read-only Hedera query tools (using `AgentMode.RETURN_BYTES` / unsigned-calldata safety pattern for owner ops).
   - Core REST APIs: `/api/health`, `/api/ens/resolve`, `/api/ens/fleet`, `/api/agent/run`, `/api/vault/state`, `/api/vault/approve`, `/api/vault/limits`, `/api/redteam/inject`, `/api/redteam/rogue`, `/api/audit/hcs`.
 - **Features Excluded:** Visual React components / CSS styling (Phases 7–8), HSS `0x16b` (Phase 9).
 - **Files Created/Modified:** `web/src/lib/hedera/x402.ts`, `web/src/lib/mcp/server.ts`, `web/src/app/api/**/route.ts`, `web/tests/api-e2e.test.ts`.
@@ -535,9 +537,9 @@ Full details in [SECURITY.md](./SECURITY.md). Every milestone validates:
 
 | # | Uncertainty / Risk | Impact | Verification & Mitigation Strategy |
 | :--- | :--- | :--- | :--- |
-| **R1** | **ENSv2 Sepolia `ETHRegistrar` Payment Token:** Search confirms ENSv2 uses ERC-20 stablecoin approval (mock USDC on Sepolia) rather than native ETH; exact mock USDC faucet/mint ABI on Sepolia is **not yet verified on-chain**. | Could block Phase 4 subname registration if not checked early. | First step of Phase 4: inspect `ETHRegistrar` (`0xf633...`) on Sepolia RPC to read accepted payment token & mint/faucet mechanism. Fallback: register parent via official ENS Sepolia App UI (`ens.app`) and run programmatic `UserRegistry` + `Resolver` + EAC via `viem`. |
-| **R2** | **ENSv2 `UserRegistry` / `PermissionedResolver` Exact ABIs & Role Bitmaps:** Exact Solidity role bit constants (`ROLE_SET_TEXT`, `ROLE_REGISTRAR`, etc.) on the current Sepolia ENSv2 beta deployment are **not yet verified from live contract bytecode/ABI**. | Incorrect role bitmaps would cause EAC tx reverts. | Pull canonical ABIs/constants directly from `docs.ens.domains/ensv2` / official `ensdomains/ens-contracts` v2 branch at the start of Phase 4 before writing any tx code. |
-| **R3** | **Blocky402 Testnet Facilitator Availability (`https://api.testnet.blocky402.com`):** Third-party testnet facilitators can experience downtime or asset restrictions. | Could stall x402 Signal Agent in Phase 6. | Verify `/supported` live at Phase 6 start. Keep a 60-line self-hosted Hedera facilitator handler inside our Next.js API (using our Owner/Facilitator testnet HBAR key via `@hashgraph/sdk`) as a deterministic fallback that still executes real on-chain Hedera settlement! |
+| **R1** | **ENSv2 Sepolia `MockUSDC` Mint & `ETHRegistrar` ABI:** Official docs confirm Sepolia ENSv2 uses freely mintable `MockUSDC` + ERC-20 `approve()` on `ETHRegistrar` (`0xf633...`), though exact `MockUSDC` address & `mint()` signature still need live RPC/docs verification at Phase 4 start. | Low-medium — easily verified via `docs.ens.domains/ensv2` (`llms.txt`) or Sepolia RPC. | First step of Phase 4: fetch `MockUSDC` address from `docs.ens.domains/ensv2` / `ETHRegistrar` on-chain config, mint test USDC, approve, and register. Fallback: register parent via official `ens.app` on Sepolia, then deploy `UserRegistry` + `PermissionedResolver` + EAC via `viem`. |
+| **R2** | **ENSv2 `PermissionedResolver` DNS-Encoding & EAC Bitmaps:** Official docs confirm `PermissionedResolver` uses DNS-encoded names and `ROLE_SET_TEXT`, and `ENSIP-28`/`31` use `ENSIP-24` `data()`/`setData()` (not `text()`). Exact role bitmap constants on the current Sepolia deployment still need verification from official ABI/source. | Incorrect DNS encoding or role bitmaps would cause tx reverts. | Pull canonical ABIs & role bit constants from `docs.ens.domains/llms.txt` / `ensdomains/ens-contracts` v2 at the start of Phase 4 and unit-test DNS + ERC-7930 + ENSIP-31 binary concatenation codecs in Phase 0. |
+| **R3** | **Blocky402 Testnet Facilitator Availability (`https://api.testnet.blocky402.com`):** Confirmed open-access (no API key), `x402Version: 2`, native HBAR (`0.0.0`) & HTS USDC support on `hedera:testnet`; third-party testnet uptime still warrants a fallback. | Could stall x402 Signal Agent in Phase 6 if momentarily down. | Verify `GET /supported` live at Phase 6 start. Keep a 60-line self-hosted Hedera facilitator fallback using `@hiero-ledger/sdk` so real on-chain Hedera settlement works even if Blocky402 testnet hiccups. |
 | **R4** | **Hedera Testnet SaucerSwap Liquidity / Router Reliability:** Testnet third-party DEX pools frequently lack depth or revert unexpectedly. | Broken live swap during demo. | Mitigated by architecture: `WardVault.sol` executes against our own deployed, live-price-pegged `WardAmmDex.sol` on Hedera Testnet (explicitly welcomed by Hedera Smartest DeFi: *"Build your own protocol, plug into an existing one..."*). |
 | **R5** | **Vercel Serverless Ephemeral Memory:** Next.js serverless functions do not preserve in-memory arrays across cold starts; owner standing rules & message log must survive requests for verbatim quote checking. | Quote verification could fail if rules reset between requests. | Store default standing rules + owner message ledger in a durable backing store: write owner rule updates directly to our **Hedera HCS topic** (so Hedera HCS IS the durable, serverless-proof source of truth for owner quotes too!) with fast in-memory cache + Mirror Node hydration! |
 | **R6** | **Next.js 16.5 Breaking Changes:** `web/AGENTS.md` warns of breaking API differences vs older Next.js versions. | Route handler / build errors. | Every conversation editing `web/` must consult `web/node_modules/next/dist/docs/` before writing code. |

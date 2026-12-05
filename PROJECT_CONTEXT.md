@@ -34,11 +34,11 @@ See [PLAN.md §3](./PLAN.md#3-complete-system-architecture) for the full diagram
 | :--- | :--- | :--- |
 | Monorepo | `pnpm@10.10.0` workspaces (`web/`, `contracts/`, `packages/shared/`) | Preserve existing `web/` scaffold & `web/AGENTS.md`. |
 | Frontend & API | Next.js `16.5.0`, React `19.3.1`, Tailwind CSS `4.3.3`, TypeScript `^5` | **MUST** read `web/node_modules/next/dist/docs/` before writing Next.js 16 APIs. |
-| Smart Contracts | Hardhat + Solidity `^0.8.24` | Deployed to Hedera Testnet RPC `https://testnet.hashio.io/api`. |
-| Hedera SDKs | `@hashgraph/sdk`, `viem`, `@x402/core`, `@x402/hedera` | Use `config/deployments.json` — never hardcode deployed addresses across files. |
-| ENSv2 SDK | `viem` (Sepolia `11155111`) | Live RPC resolution only — zero mocked ENS data. |
+| Smart Contracts | Hardhat + Solidity `^0.8.24` *(aligned with Scaffold HBAR)* | Deployed to Hedera Testnet RPC `https://testnet.hashio.io/api`. |
+| Hedera SDKs | `@hiero-ledger/sdk`, `@hashgraph/hedera-agent-kit` (v4), `@hashgraph/hedera-agent-kit-mcp`, `viem`, `@x402/core`, `@x402/hedera` | Use `config/deployments.json` — never hardcode deployed addresses. Prefer `AgentMode.RETURN_BYTES` for human-signed ops & `AUTONOMOUS` only for dust-gas agent ops. |
+| ENSv2 SDK | `viem` (Sepolia `11155111`) | Live RPC resolution only — `text()` for ENSIP-25/26, **ENSIP-24 `data()`/`setData()`** for ENSIP-28 (`account[chainId][idx]`) & ENSIP-31 (`payment-preference` concatenated ERC-7930 bytes), DNS-encoded names on `PermissionedResolver`. |
 | AI / LLM | `@google/genai` (`GEMINI_API_KEY`) | Structured JSON output; strict isolation between Strategist and Wall 1 Checker. |
-| MCP | `@modelcontextprotocol/sdk` (Streamable HTTP) | Mounted at `POST /api/mcp`. |
+| MCP | `@modelcontextprotocol/sdk` + `HederaMCPToolkit` (Streamable HTTP) | Mounted at `POST /api/mcp`. |
 | Validation | `zod` | All API request/response bodies & LLM JSON outputs validated via `packages/shared`. |
 
 ---
@@ -95,11 +95,12 @@ export interface AgentEnsProfile {
   agentId: string;                 // Hedera ERC-8004 tokenId
   erc8004Registry: string;         // e.g. eip155:296:0x4c74...
   ensip25Verified: boolean;        // Bidirectional check passed live
-  agentContext: string;            // ENSIP-26 agent-context
-  mcpEndpoint: string;             // ENSIP-26 agent-endpoint[mcp]
-  vaultAddress: `0x${string}`;     // ENSIP-28 owned account
-  paymentPreference: string;       // ENSIP-31 Hedera HBAR/USDC
-  statusRecord: AgentStatus;       // EAC-delegated text record
+  agentContext: string;            // ENSIP-26 text("agent-context")
+  mcpEndpoint: string;             // ENSIP-26 text("agent-endpoint[mcp]")
+  vaultAddress: `0x${string}`;     // ENSIP-28 ENSIP-24 data("account[<erc7930ChainId>][0]")
+  ensip28ConsentVerified: boolean; // Cryptographic owner-signed consent proof verified
+  paymentPreferences: string[];    // ENSIP-31 ENSIP-24 data("payment-preference") decoded ERC-7930 entries
+  statusRecord: AgentStatus;       // EAC ROLE_SET_TEXT delegated text record
   reputationScore?: number;        // From Hedera ERC-8004 Reputation Registry
 }
 
@@ -232,7 +233,18 @@ export interface HcsAuditEntry {
 
 ---
 
-## 10. Known Limitations (Honest Hackathon Scope)
+## 10. Official Sponsor Reference Endpoints (Mandatory for Specialized Conversations)
+
+Before implementing Hedera or ENSv2 code, specialized conversations should verify exact ABIs/APIs against these official machine-readable sponsor references:
+- **Hedera Docs MCP / LLMs:** `https://docs.hedera.com/mcp` · `https://docs.hedera.com/llms.txt` *(append `.md` to any `docs.hedera.com` page for clean Markdown)*
+- **Hedera Skills & Templates:** `https://github.com/hedera-dev/hedera-skills` · `https://docs.hedera.com/solutions/tools/scaffold-hbar`
+- **Hedera Agent Kit v4:** `https://github.com/hashgraph/hedera-agent-kit-js`
+- **Blocky402 Facilitator:** `https://blocky402.com` · Testnet gateway `https://api.testnet.blocky402.com` (`x402Version: 2`, `hedera:testnet`, HBAR asset `0.0.0`)
+- **ENS AI Docs & ENSIPs:** `https://docs.ens.domains/llms.txt` · `https://docs.ens.domains/building-with-ai/` · `https://docs.ens.domains/ensv2/overview` · ENSIPs `25`, `26`, `28`, `31` · `https://github.com/ensdomains/ens-cli` *(reference pattern for read-direct + unsigned calldata output; marked experimental)*
+
+---
+
+## 11. Known Limitations (Honest Hackathon Scope)
 
 - Runs on **Hedera Testnet (`296`)** and **Ethereum Sepolia (`11155111`)** (Mainnet ENSv2 is optional bonus only if funded).
 - `WardAmmDex.sol` uses test tokens (`wHBAR`/`wUSDC`) pegged to live spot prices rather than real-value mainnet liquidity.

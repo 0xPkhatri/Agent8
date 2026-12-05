@@ -55,7 +55,7 @@ Full setup instructions & secret-handling rules live in [EXTERNAL_DEPENDENCIES.m
 | `DEP-04` | Hedera Testnet Signal Agent Account (x402 `payTo` + ERC-8004) | Phase 3 | `PENDING` |
 | `DEP-05` | Sepolia Owner Wallet (Sepolia ETH + ENSv2 Payment Token/USDC) + Parent Namespace Choice | Phase 4 | `ACTION REQUIRED` |
 | `DEP-06` | `GEMINI_API_KEY` (LLM for Strategist & Wall 1 Checker) | Phase 5 | `READY` *(present in shell; verify quota)* |
-| `DEP-07` | Blocky402 Testnet Facilitator (`https://api.testnet.blocky402.com`) Reachability Check | Phase 6 | `PENDING` |
+| `DEP-07` | Blocky402 Testnet Facilitator (`https://api.testnet.blocky402.com`) Open-Access x402 v2 | Phase 6 | `READY` *(verified open-access; ping `/supported` in Phase 6)* |
 | `DEP-08` | Vercel Account & Project Connected to GitHub + Env Vars | Phase 10 | `ACTION REQUIRED` |
 | `DEP-09` | ETHGlobal Hacker Dashboard Submission + 2–4 Min Human-Voiced Demo Video | Phase 10 | `PENDING` |
 

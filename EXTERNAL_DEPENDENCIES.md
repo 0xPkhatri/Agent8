@@ -22,7 +22,7 @@
 | `DEP-04` | Hedera Testnet Signal Agent Account | Phase 3 | `PENDING` | Can be generated locally via script in Phase 3 & funded with dust HBAR from `DEP-02` |
 | `DEP-05` | Sepolia Wallet + Sepolia ETH + ENSv2 Namespace | Phase 4 | `ACTION REQUIRED` | Fund Sepolia wallet via ETHGlobal faucet & pick parent `.eth` label |
 | `DEP-06` | `GEMINI_API_KEY` | Phase 5 | `READY` | Already set in your shell env; we will verify quota in Phase 5 |
-| `DEP-07` | Blocky402 Testnet Facilitator (`api.testnet.blocky402.com`) | Phase 6 | `PENDING` | Agent will verify `/supported` live in Phase 6 (self-hosted fallback planned) |
+| `DEP-07` | Blocky402 Testnet Facilitator (`api.testnet.blocky402.com`) | Phase 6 | `READY` | Open-access x402 v2; agent will ping `/supported` live in Phase 6 |
 | `DEP-08` | Vercel Account & Project Env Setup | Phase 10 | `ACTION REQUIRED` | Connect `0xPkhatri/Agent8` on Vercel & add server env vars |
 | `DEP-09` | ETHGlobal Hacker Pack, Dashboard & Demo Video | Phase 10 | `PENDING` | Claim Hacker Pack now (2x faucet!); record 2–4 min video & submit before cutoff |
 
@@ -66,7 +66,7 @@
 - **What is needed:** A **separate** ECDSA private key & Hedera Testnet Account ID (`0.0.yyyyyy`) dedicated to `trader-1.<ns>.eth` (and optionally a fresh key for Gen-2 `trader-2.<ns>.eth`).
 - **Why it is needed:** Enforces real least-privilege key separation — Owner owns the Vault, while Agent-1 only holds dust HBAR for gas and zero withdrawal capability (critical for proving Rogue Key reverts!).
 - **Which phase requires it:** Phase 2 (and Phases 3, 6, 10).
-- **Where to obtain it:** Generated locally via script in Phase 2 (`contracts/scripts/create-agent-accounts.ts`) using `@hashgraph/sdk` `AccountCreateTransaction` funded with ~20–50 Testnet HBAR from `DEP-02` (auto-writes to gitignored `.env.local` or prints instructions without logging keys to git).
+- **Where to obtain it:** Generated locally via script in Phase 2 (`contracts/scripts/create-agent-accounts.ts`) using `@hiero-ledger/sdk` `AccountCreateTransaction` funded with ~20–50 Testnet HBAR from `DEP-02` (auto-writes to gitignored `.env.local` or prints instructions without logging keys to git).
 - **Information to provide in chat:** Only the resulting **public** Account ID / `0x` address.
 - **Must remain secret:** `HEDERA_AGENT_PRIVATE_KEY`, `HEDERA_AGENT2_PRIVATE_KEY`.
 - **How we will verify it:** Verify account exists on Hedera Mirror Node, holds dust HBAR, and is distinct from `HEDERA_OWNER_ACCOUNT_ID`.
@@ -78,19 +78,19 @@
 - **What is needed:** A separate Hedera Testnet ECDSA Account ID (`0.0.zzzzzz`) to act as the `payTo` recipient for x402 Signal Agent payments and hold its own ERC-8004 Identity NFT.
 - **Why it is needed:** Demonstrates genuine multi-agent coordination & x402 micropayments between two distinct on-chain agent accounts (`trader-1` → `signals`) on HashScan.
 - **Which phase requires it:** Phase 3 (ERC-8004 registration) & Phase 6 (x402 `payTo`).
-- **Where to obtain it:** Created via `@hashgraph/sdk` from `DEP-02` with ~10 Testnet HBAR.
+- **Where to obtain it:** Created via `@hiero-ledger/sdk` from `DEP-02` with ~10 Testnet HBAR.
 - **Information to provide in chat:** Only the resulting **public** Account ID / `0x` address.
 - **Must remain secret:** `HEDERA_SIGNAL_PRIVATE_KEY`.
 - **How we will verify it:** Mirror Node balance check + ERC-8004 NFT ownership check on `0x4c74ebd72921d537159ed2053f46c12a7d8e5923`.
 
 ---
 
-### `DEP-05` — Sepolia Wallet, Sepolia ETH, ENSv2 Payment Token & Parent Namespace
+### `DEP-05` — Sepolia Wallet, Sepolia ETH, ENSv2 `MockUSDC` & Parent Namespace
 - **Status:** `ACTION REQUIRED` *(Needed before Phase 4 starts)*
 - **What is needed:**
-  1. Dedicated Sepolia dev EOA funded with **≥0.1 Sepolia ETH** (for ENSv2 registration, `VerifiableFactory` `UserRegistry`/`Resolver` deployment, subname spawns, and EAC role updates).
+  1. Dedicated Sepolia dev EOA funded with **≥0.1 Sepolia ETH** (for ENSv2 registration, `VerifiableFactory` `UserRegistry`/`PermissionedResolver` deployment, subname spawns, and EAC `ROLE_SET_TEXT` updates).
   2. Choice of parent `.eth` label (e.g., `wardvault.eth` or `wardvault-app.eth` if taken on Sepolia).
-  3. **Important ENSv2 Nuance:** ENSv2 `ETHRegistrar` (`0xf633e7fc17e2bbe0d0965d18ec1821dcb754a3d3`) pays in ERC-20 stablecoin (mock USDC on Sepolia). In Phase 4 we will inspect the exact payment token contract and either mint/claim test USDC on Sepolia OR register the parent name via `ens.app` on Sepolia.
+  3. **Verified ENSv2 Sepolia Payment Nuance:** ENSv2 `ETHRegistrar` (`0xf633e7fc17e2bbe0d0965d18ec1821dcb754a3d3`) pays in ERC-20 stablecoin — on Sepolia, ENS provides a **freely mintable `MockUSDC`** token! In Phase 4 our setup script will mint `MockUSDC` directly on Sepolia and call `approve()` before registration (zero separate USDC faucet hunting needed; fallback is `ens.app` on Sepolia).
 - **Why it is needed:** Mandatory ENS track qualification requires real registered & resolving ENSv2 names on Sepolia (or Mainnet) with zero hardcoding.
 - **Which phase requires it:** Phase 4 (and Phases 6, 10).
 - **Where to obtain it:**
@@ -116,11 +116,11 @@
 ---
 
 ### `DEP-07` — Blocky402 Testnet Facilitator & Live Price Feed
-- **Status:** `PENDING` *(Verified at start of Phase 6)*
-- **What is needed:** Reachable x402 facilitator (`https://api.testnet.blocky402.com`) and free public spot price API (e.g., CoinGecko public / Binance / Pyth Hermes `https://hermes.pyth.network` — no API key required!).
-- **Why it is needed:** Settles x402 HTTP 402 payments on Hedera Testnet and feeds live real-world HBAR/BTC prices into the Signal Agent.
+- **Status:** `READY` *(Verified open-access via official docs; live `/supported` ping in Phase 6)*
+- **What is needed:** Open-access Blocky402 testnet facilitator (`https://api.testnet.blocky402.com` — **no API key or account required**, `x402Version: 2`, supports `hedera:testnet` native HBAR `0.0.0` in tinybars & HTS USDC) and free public spot price API (e.g., Pyth Hermes `https://hermes.pyth.network` — no API key required).
+- **Why it is needed:** Settles x402 v2 HTTP 402 payments on Hedera Testnet (sponsoring network gas as fee payer) and feeds live real-world HBAR/BTC prices into the Signal Agent.
 - **Which phase requires it:** Phase 6.
-- **Where to obtain it:** Public endpoints (no signup needed). If Blocky402 testnet is unavailable, Phase 6 falls back cleanly to a self-hosted Hedera facilitator route using `DEP-02` as fee payer.
+- **Where to obtain it:** Public endpoints (no signup needed). If Blocky402 testnet experiences downtime, Phase 6 falls back cleanly to a self-hosted Hedera facilitator route using `@hiero-ledger/sdk` and `DEP-02` as fee payer.
 - **Information to provide in chat:** None.
 - **Must remain secret:** N/A (public endpoints).
 - **How we will verify it:** Live HTTP check against `https://api.testnet.blocky402.com/supported` and `https://hermes.pyth.network` in Phase 6.

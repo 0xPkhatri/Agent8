@@ -65,8 +65,10 @@
 9. **HSS `0x16b` Callback Guard (Phase 9):** Scheduled callback functions verify `msg.sender` and check `hasScheduleCapacity()` with bounded gas limits.
 
 ### Identity & Discovery Invariants (ENSv2 + ERC-8004)
-10. **Bidirectional Anti-Spoofing (`ENSIP-25`):** Never trust an `ERC-8004` agent claiming an `.eth` name unless the `.eth` name's Sepolia ENSv2 resolver contains the matching `agent-registration[<ERC-7930 eip155:296:0x4c74...>][<agentId>]` record.
-11. **Scoped EAC Permissions:** Agent EOAs receive **only** scoped text-record update permission for their own status record — never ownership, `agent-endpoint[mcp]`, or `ENSIP-28` account control. Revoking EAC must account for `TokenRegenerated` mutable `tokenId` behavior.
+10. **Bidirectional Anti-Spoofing (`ENSIP-25`):** Never trust an `ERC-8004` agent claiming an `.eth` name unless the `.eth` name's Sepolia ENSv2 resolver contains the matching `text("agent-registration[<ERC-7930 eip155:296:0x4c74...>][<agentId>]")` record.
+11. **Verified Account Consent (`ENSIP-28`):** Per official ENSIP-28 guidance, never treat an `ENSIP-24` `data("account[<chainId>][<index>]")` listing as trusted custody or payment destination without verifying cryptographic **EIP-712 / ERC-1271 signed consent** from the vault owner.
+12. **Scoped EAC Permissions:** Agent EOAs receive **only** scoped `ROLE_SET_TEXT` permission on their `PermissionedResolver` for their own status record — never ownership, `agent-endpoint[mcp]`, or `ENSIP-28`/`31` data records. Revoking EAC must account for `TokenRegenerated` mutable `tokenId` behavior.
+13. **Non-Custodial Unsigned-Transaction Pattern (`AgentMode.RETURN_BYTES` & `ens-cli` Pattern):** Sensitive owner actions exposed over MCP return unsigned transaction bytes/calldata (`{to, data, value}` or frozen Hedera tx bytes via `AgentMode.RETURN_BYTES`) rather than allowing external MCP callers to sign with Owner keys directly.
 
 ---
 
