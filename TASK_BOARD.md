@@ -8,11 +8,11 @@
 
 | Field | Value |
 | :--- | :--- |
-| **Current Authorized Phase** | **NONE — Phase 8 Complete & Production Build Passing, Awaiting Owner Visual Review** |
-| **Active Conversation** | Master Architecture & Frontend Implementation (Phase 8) |
+| **Current Authorized Phase** | **Phase 10 — Live Vercel Deploy, ENSIP-26 Binding, README & ETHGlobal Submission (IN PROGRESS)** |
+| **Active Conversation** | Phase 10 Deployment & Submission |
 | **Last Updated** | 2026-12-06 |
-| **Git HEAD** | `fc16e6f` (`docs(design): finalize approved WardVault frontend design specification` on `origin/main`) |
-| **Live Deployment URL** | Not yet deployed (Phase 10) |
+| **Git HEAD** | `ed64a86` (merged `progressive-demo-updates` into `origin/main`) |
+| **Live Deployment URL** | Pending Vercel deploy (Phase 10) |
 
 ---
 
@@ -29,9 +29,9 @@
 | **Phase 5** | AI Strategist + Wall 1 Isolation Ward & Memory Guard | AI & Security | `DONE` | `DEP-06` (Verified) | `8201390` |
 | **Phase 6** | x402 Paid Signal Agent, Streamable HTTP MCP & Core APIs | Backend / x402 / MCP | `DONE` | `DEP-02..07` (Verified) | `e84bdc7` |
 | **Phase 7** | Frontend Research & Design Spec Approval *(NO CODE)* | Frontend Research & Design | `DONE` | None | `fc16e6f` |
-| **Phase 8** | Frontend Implementation (Glass-Box Dashboard) | Frontend Implementation | `AWAITING REVIEW` | Phase 6 + Phase 7 Approval | *(ready to commit)* |
-| **Phase 9** | *(Optional)* Hedera Schedule Service (`0x16b`) Keeperless Guard | Hedera / Contracts | `PENDING (OPTIONAL)` | `DEP-02` | — |
-| **Phase 10** | E2E QA, Live Vercel Deploy & ETHGlobal Submission | Final Integration & QA | `PENDING` | `DEP-08`, `DEP-09` | — |
+| **Phase 8** | Frontend Implementation (Glass-Box Dashboard + Progressive Chat UI) | Frontend Implementation | `DONE` | Phase 6 + Phase 7 Approval | `ed64a86` |
+| **Phase 9** | *(Optional)* Hedera Schedule Service (`0x16b`) Keeperless Guard | Hedera / Contracts | `SKIPPED (OPTIONAL)` | `DEP-02` | — |
+| **Phase 10** | E2E QA, Live Vercel Deploy & ETHGlobal Submission | Final Integration & QA | `IN PROGRESS` | `DEP-08`, `DEP-09` | — |
 
 > **Parallelization Note (Only If Explicitly Authorized):** Once **Phase 0** is approved and complete, **Phase 1 (Contracts)**, **Phase 5 (AI Isolation Ward)**, and **Phase 7 (Frontend Research & Design — No Code)** have zero code overlap and can be authorized in separate specialized conversations if desired.
 

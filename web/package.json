@@ -10,6 +10,7 @@
     "setup:hedera": "tsx scripts/setup-hedera-services.ts",
     "test:hedera": "tsx --test tests/hedera-services.test.ts",
     "setup:ens": "tsx scripts/setup-ensv2-sepolia.ts",
+    "update:ens-mcp": "tsx scripts/update-ens-mcp-endpoint.ts",
     "test:ens": "tsx --test tests/ensv2.test.ts",
     "test:ai": "tsx --test tests/isolation-ward.test.ts",
     "test:api": "tsx --test tests/api-e2e.test.ts"
