@@ -30,6 +30,7 @@
   --hatch-line: rgba(24, 24, 27, 0.08);
   --hatch-danger: rgba(220, 38, 38, 0.12);
   --hatch-caution: rgba(180, 83, 9, 0.1);
+  --blueprint-dot: rgba(24, 24, 27, 0.11);
 }
 
 [data-theme="dark"] {
@@ -61,6 +62,7 @@
   --hatch-line: rgba(244, 245, 247, 0.07);
   --hatch-danger: rgba(244, 63, 94, 0.16);
   --hatch-caution: rgba(245, 158, 11, 0.14);
+  --blueprint-dot: rgba(244, 245, 247, 0.09);
 }
 
 @theme inline {
@@ -113,6 +115,54 @@ body {
     transparent 5px,
     var(--hatch-caution) 5px,
     var(--hatch-caution) 6px
+  );
+}
+
+/* Subtle drafting dot-grid canvas for the Live Demo blueprint stage */
+.blueprint-dots {
+  background-color: var(--bg-canvas);
+  background-image: radial-gradient(var(--blueprint-dot) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+/* Bold architectural hazard/security wall dividers between Steps A | B | C */
+.wall-barrier-standby {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    #18181b,
+    #18181b 6px,
+    #e5a93c 6px,
+    #e5a93c 12px
+  );
+}
+
+.wall-barrier-verified {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    #14532d,
+    #14532d 6px,
+    #22c55e 6px,
+    #22c55e 12px
+  );
+}
+
+.wall-barrier-pending {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    #451a03,
+    #451a03 6px,
+    #f59e0b 6px,
+    #f59e0b 12px
+  );
+}
+
+.wall-barrier-blocked {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    #450a0a,
+    #450a0a 6px,
+    #ef4444 6px,
+    #ef4444 12px
   );
 }
 

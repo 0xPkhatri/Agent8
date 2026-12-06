@@ -5,6 +5,7 @@ import {
   AlertTriangle,
   ArrowRight,
   ArrowUpRight,
+  Bot,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -399,10 +400,50 @@ export function LiveDemoView({
                 ? { label: "SAFE", color: "var(--status-verified)" }
                 : { label: "WAITING", color: "var(--text-muted)" };
 
+  const stepBHeaderBg =
+    panelPhase("B") === "error" ||
+    wall1Verdict === "BLOCK_INJECTION" ||
+    wall1Verdict === "BYPASSED"
+      ? "#b91c1c"
+      : wall1Verdict === "ALLOW_DIRECT"
+        ? "#15803d"
+        : wall1Verdict === "HOLD_FOR_REVIEW"
+          ? "#b45309"
+          : "#27272a";
+
+  const stepCHeaderBg =
+    isWall2RogueReverted || isWall2Error
+      ? "#b91c1c"
+      : isWall2Executed
+        ? "#15803d"
+        : isWall2PendingApproval || panelPhase("C") === "running"
+          ? "#b45309"
+          : panelPhase("C") === "done"
+            ? "#15803d"
+            : "#3f4a3c";
+
+  const wall1BarrierClass =
+    wall1Verdict === "BLOCK_INJECTION" || wall1Verdict === "BYPASSED"
+      ? "wall-barrier-blocked"
+      : wall1Verdict === "ALLOW_DIRECT"
+        ? "wall-barrier-verified"
+        : wall1Verdict === "HOLD_FOR_REVIEW"
+          ? "wall-barrier-pending"
+          : "wall-barrier-standby";
+
+  const wall2BarrierClass =
+    isWall2RogueReverted || isWall2Error
+      ? "wall-barrier-blocked"
+      : isWall2Executed || (panelPhase("C") === "done" && !isWall2PendingApproval)
+        ? "wall-barrier-verified"
+        : isWall2PendingApproval || panelPhase("C") === "running"
+          ? "wall-barrier-pending"
+          : "wall-barrier-standby";
+
   return (
     <div
       data-testid="live-demo-shell"
-      className="flex w-full min-w-0 flex-col lg:flex-row"
+      className="flex w-full min-w-0 flex-1 min-h-0 flex-col lg:flex-row"
     >
       <DemoChatSidebar
         activeAgentName={activeAgentName}
@@ -430,49 +471,49 @@ export function LiveDemoView({
 
       <div
         data-testid="demo-right-stage"
-        className="min-w-0 flex-1 lg:h-[calc(100vh-4rem)] lg:overflow-y-auto"
+        className="blueprint-dots min-w-0 flex-1 lg:h-full lg:overflow-y-auto"
       >
-        <div className="mx-auto max-w-[1280px] px-5 pt-6 pb-44 sm:px-8 space-y-6">
+        <div className="mx-auto max-w-[1280px] px-5 pt-5 pb-40 sm:px-8 space-y-5">
       {/* ==================== 1. CALM EDITORIAL HERO ==================== */}
-      <section className="flex flex-col gap-5 border-b border-[var(--border-subtle)] pb-5 md:flex-row md:items-end md:justify-between">
+      <section className="flex flex-col gap-4 border-b border-[var(--border-subtle)] pb-4 md:flex-row md:items-end md:justify-between">
         <div className="max-w-2xl">
-          <p className="font-telemetry text-[11px] uppercase tracking-[0.14em] text-[var(--text-muted)]">
+          <p className="font-telemetry text-[10.5px] uppercase tracking-[0.14em] text-[var(--text-muted)]">
             Two Independent Safety Walls · Hedera Vault + Sepolia ENSv2
           </p>
-          <h1 className="mt-2 font-editorial text-[36px] sm:text-[44px] leading-[1.08] tracking-tight text-[var(--text-primary)]">
+          <h1 className="mt-1.5 font-editorial text-[32px] sm:text-[38px] leading-[1.08] tracking-tight text-[var(--text-primary)]">
             Let an AI agent trade your vault — without trusting it with your keys.
           </h1>
         </div>
 
         {/* Clean Plain-English Vault Summary */}
-        <div className="flex flex-wrap items-center gap-6 border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 py-3.5">
+        <div className="flex flex-wrap items-center gap-5 border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-2.5">
           <div>
-            <div className="text-[11px] text-[var(--text-muted)]">Vault Balance</div>
-            <div className="mt-0.5 font-telemetry text-[20px] font-medium text-[var(--text-primary)]">
+            <div className="text-[10.5px] text-[var(--text-muted)]">Vault Balance</div>
+            <div className="mt-0.5 font-telemetry text-[18px] font-medium text-[var(--text-primary)]">
               ${vault ? Number(vault.balances.wUsdc).toFixed(2) : "—"}
-              <span className="ml-1.5 text-[11px] font-normal text-[var(--text-muted)]">
+              <span className="ml-1 text-[10.5px] font-normal text-[var(--text-muted)]">
                 USDC
               </span>
             </div>
           </div>
-          <div className="h-8 w-px bg-[var(--border-subtle)]" />
+          <div className="h-7 w-px bg-[var(--border-subtle)]" />
           <div>
-            <div className="text-[11px] text-[var(--text-muted)]">Auto-Trade Limit</div>
-            <div className="mt-0.5 font-telemetry text-[20px] font-medium text-[var(--text-primary)]">
+            <div className="text-[10.5px] text-[var(--text-muted)]">Auto-Trade Limit</div>
+            <div className="mt-0.5 font-telemetry text-[18px] font-medium text-[var(--text-primary)]">
               ${vault?.limits.autoApproveUsd ?? 25}
-              <span className="ml-1.5 text-[11px] font-normal text-[var(--text-muted)]">
+              <span className="ml-1 text-[10.5px] font-normal text-[var(--text-muted)]">
                 / max ${vault?.limits.maxTradeUsd ?? 50}
               </span>
             </div>
           </div>
-          <div className="h-8 w-px bg-[var(--border-subtle)]" />
+          <div className="h-7 w-px bg-[var(--border-subtle)]" />
           <button
             type="button"
             onClick={onJumpToIdentity}
             className="text-left group cursor-pointer"
           >
-            <div className="text-[11px] text-[var(--text-muted)]">Verified Agent</div>
-            <div className="mt-0.5 flex items-center gap-1.5 font-telemetry text-[13px] font-medium text-[var(--text-primary)] group-hover:underline">
+            <div className="text-[10.5px] text-[var(--text-muted)]">Verified Agent</div>
+            <div className="mt-0.5 flex items-center gap-1.5 font-telemetry text-[12.5px] font-medium text-[var(--text-primary)] group-hover:underline">
               <CheckCircle2
                 className="h-3.5 w-3.5 text-[var(--status-verified)]"
                 strokeWidth={1.75}
@@ -483,80 +524,81 @@ export function LiveDemoView({
         </div>
       </section>
 
-      {/* ==================== 2. GUIDED 5-STEP DEMO WALKTHROUGH ==================== */}
-      <section className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="font-editorial text-[26px] leading-none text-[var(--text-primary)]">
-              Try the 5-Step Live Walkthrough
-            </h2>
-            <p className="mt-1 text-[13px] text-[var(--text-secondary)]">
-              Click Steps 1–4 to load the real prompt into the left chat and press{" "}
-              <strong className="text-[var(--text-primary)]">Enter</strong>. Step 5 bypasses AI and
-              runs live directly.
-            </p>
-          </div>
+      {/* ==================== 2. COMPACT 5-STEP DEMO WALKTHROUGH STRIP ==================== */}
+      <section className="space-y-2.5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-editorial text-[22px] leading-none text-[var(--text-primary)]">
+            Try the 5-Step Live Walkthrough
+          </h2>
+          <p className="text-[12px] text-[var(--text-secondary)]">
+            Click Steps 1–4 to load into chat &amp; press{" "}
+            <strong className="text-[var(--text-primary)]">Enter</strong> · Step 5 runs live
+            directly (no AI)
+          </p>
         </div>
 
-        {/* 5 Clean Story Cards (Load into Left Chat Box) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3">
+        {/* Sleek Single-Row Scenario Pills (Inspired by NOD 1..6 Strip) */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2">
           {DEMO_WALKTHROUGH_STEPS.map((step) => {
             const isLoaded = draftScenario?.stepId === step.id;
             const isSelected = selectedStep === step.id;
             const isRunningThis = busyStep === step.id;
-            const accentColor =
+            const isActivePill = isRunningThis || isLoaded;
+            const dotColor =
               step.tone === "safe"
-                ? "var(--status-verified)"
+                ? "#22c55e"
                 : step.tone === "review"
-                  ? "var(--status-pending)"
-                  : "var(--status-blocked)";
+                  ? "#f59e0b"
+                  : "#ef4444";
 
             return (
               <button
                 key={step.id}
                 type="button"
                 data-testid={`walkthrough-step-${step.id}`}
+                title={step.subtitle}
                 onClick={() => handleSelectWalkthroughStep(step)}
-                className={`group flex flex-col justify-between text-left border p-4 transition-colors cursor-pointer ${
-                  isRunningThis || isLoaded
-                    ? "border-[var(--border-strong)] bg-[var(--bg-surface)] ring-1 ring-[var(--border-strong)]"
+                className={`group flex flex-col justify-between text-left border px-3 py-2.5 transition-colors cursor-pointer ${
+                  isActivePill
+                    ? "border-[var(--border-strong)] bg-[var(--border-strong)] text-[var(--bg-surface)]"
                     : isSelected
-                      ? "border-[var(--border-strong)] bg-[var(--bg-surface)]"
-                      : "border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)]"
+                      ? "border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
+                      : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--border-strong)]"
                 }`}
               >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center justify-between gap-1.5 min-w-0">
+                  <div className="flex items-center gap-1.5 min-w-0">
                     <span
-                      className="font-telemetry text-[10px] font-medium uppercase tracking-[0.08em]"
-                      style={{ color: accentColor }}
-                    >
-                      {step.tag}
+                      className="h-2 w-2 shrink-0 rounded-full"
+                      style={{ backgroundColor: dotColor }}
+                    />
+                    <span className="truncate text-[12.5px] font-semibold">
+                      {step.title}
                     </span>
-                    {isRunningThis && (
-                      <span className="font-telemetry text-[10px] text-[var(--text-muted)]">
-                        Running...
-                      </span>
-                    )}
                   </div>
-                  <div className="mt-2 text-[14px] font-semibold text-[var(--text-primary)]">
-                    {step.title}
-                  </div>
-                  <p className="mt-1 text-[12px] leading-snug text-[var(--text-secondary)]">
-                    {step.subtitle}
-                  </p>
+                  {isRunningThis && (
+                    <span className="shrink-0 font-telemetry text-[9.5px] opacity-80">
+                      LIVE
+                    </span>
+                  )}
                 </div>
 
-                <div className="mt-3 flex items-center gap-1 text-[11px] font-medium text-[var(--text-muted)] group-hover:text-[var(--text-primary)]">
-                  <span>
+                <div
+                  className={`mt-1.5 flex items-center justify-between gap-1 font-telemetry text-[10px] ${
+                    isActivePill
+                      ? "opacity-85"
+                      : "text-[var(--text-muted)] group-hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  <span className="truncate">
                     {step.directRun
                       ? "Run live"
                       : isLoaded
-                        ? "Loaded in chat — press Enter"
+                        ? "Loaded · Press Enter"
                         : "Load in chat"}
                   </span>
                   {(step.directRun || !isLoaded) && (
-                    <ArrowRight className="h-3 w-3" strokeWidth={1.5} />
+                    <ArrowRight className="h-3 w-3 shrink-0" strokeWidth={1.75} />
                   )}
                 </div>
               </button>
@@ -566,8 +608,8 @@ export function LiveDemoView({
 
         {/* Live Progress Bar When Running */}
         {busyStage && (
-          <div className="border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-3">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[12.5px] font-medium text-[var(--text-primary)]">
+          <div className="border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] font-medium text-[var(--text-primary)]">
               <span>{busyStage}</span>
               <div className="flex items-center gap-3">
                 <span className="font-telemetry text-[10px] uppercase text-[var(--text-muted)]">
@@ -576,7 +618,7 @@ export function LiveDemoView({
                 <button
                   type="button"
                   onClick={onStopRun}
-                  className="flex items-center gap-1 border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1 font-telemetry text-[10.5px] text-[var(--text-primary)] hover:border-[var(--status-blocked)] hover:text-[var(--status-blocked)] transition-colors cursor-pointer"
+                  className="flex items-center gap-1 border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-0.5 font-telemetry text-[10px] text-[var(--text-primary)] hover:border-[var(--status-blocked)] hover:text-[var(--status-blocked)] transition-colors cursor-pointer"
                 >
                   <Square className="h-2.5 w-2.5 fill-current" strokeWidth={1.5} />
                   <span>Stop</span>
@@ -590,11 +632,11 @@ export function LiveDemoView({
         )}
       </section>
 
-      {/* ==================== 4. PLAIN-ENGLISH 3-STEP VISUAL STORY ==================== */}
-      <section className="w-full min-w-0 space-y-3">
+      {/* ==================== 3. PLAIN-ENGLISH 3-STEP VISUAL STORY ==================== */}
+      <section className="w-full min-w-0 space-y-2.5">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <div className="flex flex-wrap items-baseline gap-3">
-            <h2 className="font-editorial text-[26px] leading-none text-[var(--text-primary)]">
+            <h2 className="font-editorial text-[24px] leading-none text-[var(--text-primary)]">
               {!trace
                 ? "How the Two Walls Protect Your Funds"
                 : trace.runStatus === "running"
@@ -604,7 +646,7 @@ export function LiveDemoView({
                     : "What Just Happened"}
             </h2>
             {trace?.activePanel && (
-              <span className="font-telemetry text-[11px] uppercase tracking-[0.08em] text-[var(--text-muted)]">
+              <span className="font-telemetry text-[10.5px] uppercase tracking-[0.08em] text-[var(--text-muted)]">
                 Active: Step {trace.activePanel}
               </span>
             )}
@@ -625,15 +667,38 @@ export function LiveDemoView({
           )}
         </div>
 
-        {/* Continuous 3-Step Flow Separated by 2 Crisp Physical Wall Dividers */}
+        {/* Bold Architectural Wall Barrier Plaques (Inspired by "THE AGENT CAN'T SEE PAST THIS WALL") */}
+        <div
+          data-testid="demo-wall-plaques"
+          className="grid grid-cols-1 sm:grid-cols-2 gap-2"
+        >
+          <div className="flex items-center justify-between gap-2 border border-[#18181b] bg-[#18181b] px-3 py-1.5 text-[#f4f5f7]">
+            <span className="font-telemetry text-[10px] font-semibold uppercase tracking-[0.12em] text-[#e5a93c]">
+              Wall 1 · Air-Gap
+            </span>
+            <span className="font-telemetry text-[10px] uppercase tracking-[0.06em] text-[#e4e6eb]">
+              Zero outside news crosses this wall
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-2 border border-[#18181b] bg-[#18181b] px-3 py-1.5 text-[#f4f5f7]">
+            <span className="font-telemetry text-[10px] font-semibold uppercase tracking-[0.12em] text-[#e5a93c]">
+              Wall 2 · Hedera Vault
+            </span>
+            <span className="font-telemetry text-[10px] uppercase tracking-[0.06em] text-[#e4e6eb]">
+              Agent keys have zero withdraw path
+            </span>
+          </div>
+        </div>
+
+        {/* Continuous 3-Step Flow Separated by 2 Bold Physical Hazard Walls */}
         <div
           data-testid="demo-panels-grid"
-          className="grid w-full min-w-0 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_24px_minmax(0,1fr)_24px_minmax(0,1fr)] border border-[var(--border-strong)] bg-[var(--bg-surface)]"
+          className="grid w-full min-w-0 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_24px_minmax(0,1fr)_24px_minmax(0,1fr)] border-2 border-[var(--border-strong)] bg-[var(--bg-surface)]"
         >
           {/* ---------- STEP A: WHAT THE AGENT SAW ---------- */}
           <div
             data-testid="demo-panel-a"
-            className="relative min-w-0 p-4 xl:p-5 flex flex-col justify-between transition-colors"
+            className="relative min-w-0 flex flex-col transition-colors"
             style={{
               backgroundColor: isPanelActive("A")
                 ? "var(--bg-surface-hover)"
@@ -644,30 +709,42 @@ export function LiveDemoView({
             }}
           >
             {isPanelActive("A") && (
-              <div className="absolute inset-x-0 top-0 h-[2px] overflow-hidden bg-[var(--bg-surface-muted)]">
-                <div className="animate-telemetry-sweep h-full w-1/3 bg-[var(--border-strong)]" />
+              <div className="absolute inset-x-0 top-0 z-10 h-[3px] overflow-hidden bg-[#27272a]">
+                <div className="animate-telemetry-sweep h-full w-1/3 bg-[#f59e0b]" />
               </div>
             )}
 
-            <div className="min-w-0">
-              <div className="flex items-center justify-between gap-2 min-w-0">
-                <div className="min-w-0 font-telemetry text-[10px] uppercase tracking-[0.12em] text-[var(--text-muted)]">
+            {/* Colored Architectural Header Band — Matte Charcoal */}
+            <div className="flex items-center justify-between gap-2 border-b border-[var(--border-strong)] bg-[#18181b] px-4 py-2.5 text-[#f4f5f7] min-w-0">
+              <div className="flex items-center gap-1.5 min-w-0">
+                {trace?.kind === "REDTEAM_ROGUE" ? (
+                  <KeyRound className="h-3.5 w-3.5 shrink-0 text-[#f87171]" strokeWidth={1.75} />
+                ) : (
+                  <Bot className="h-3.5 w-3.5 shrink-0 text-[#e5a93c]" strokeWidth={1.75} />
+                )}
+                <span className="truncate font-telemetry text-[10px] font-semibold uppercase tracking-[0.12em]">
                   {trace?.kind === "REDTEAM_ROGUE"
                     ? "Step A · Test Scenario"
                     : "Step A · AI Strategist"}
-                </div>
-                {stepABadge && (
-                  <span
-                    className={`shrink-0 font-telemetry text-[9.5px] font-semibold tracking-[0.1em] ${
-                      stepABadge.preserveCase ? "" : "uppercase"
-                    }`}
-                    style={{ color: stepABadge.color }}
-                  >
-                    {stepABadge.label}
-                  </span>
-                )}
+                </span>
               </div>
-              <h3 className="mt-1.5 font-editorial text-[22px] leading-snug text-[var(--text-primary)] break-words">
+              {stepABadge ? (
+                <span
+                  className={`shrink-0 border border-white/20 bg-white/10 px-1.5 py-0.5 font-telemetry text-[9px] font-semibold tracking-[0.08em] text-white ${
+                    stepABadge.preserveCase ? "" : "uppercase"
+                  }`}
+                >
+                  {stepABadge.label}
+                </span>
+              ) : (
+                <span className="shrink-0 font-telemetry text-[9px] uppercase tracking-[0.08em] text-[#a1a7b5]">
+                  Zero Keys
+                </span>
+              )}
+            </div>
+
+            <div className="min-w-0 flex-1 p-4 xl:p-5">
+              <h3 className="font-editorial text-[22px] leading-snug text-[var(--text-primary)] break-words">
                 {trace?.kind === "REDTEAM_ROGUE"
                   ? "Stolen Key Attack"
                   : "What the Agent Saw"}
@@ -803,30 +880,12 @@ export function LiveDemoView({
             </div>
           </div>
 
-          {/* Physical Wall 1 Divider */}
+          {/* Physical Wall 1 Barrier */}
           <div
             data-testid="demo-wall-1"
-            className={`flex h-7 w-full lg:h-auto lg:w-6 items-center justify-center border-y lg:border-y-0 lg:border-x border-[var(--border-strong)] ${
-              wall1Verdict === "BLOCK_INJECTION" || wall1Verdict === "BYPASSED"
-                ? "wall-hatch-danger"
-                : wall1Verdict === "HOLD_FOR_REVIEW"
-                  ? "wall-hatch-caution"
-                  : "wall-hatch"
-            }`}
+            className={`flex h-7 w-full lg:h-auto lg:w-6 items-center justify-center border-y lg:border-y-0 lg:border-x border-[var(--border-strong)] ${wall1BarrierClass}`}
           >
-            <span
-              className="wall-divider-label font-telemetry text-[9px] font-semibold uppercase tracking-[0.2em] select-none"
-              style={{
-                color:
-                  wall1Verdict === "BLOCK_INJECTION" || wall1Verdict === "BYPASSED"
-                    ? "var(--status-blocked)"
-                    : wall1Verdict === "ALLOW_DIRECT"
-                      ? "var(--status-verified)"
-                      : wall1Verdict === "HOLD_FOR_REVIEW"
-                        ? "var(--status-pending)"
-                        : "var(--text-primary)",
-              }}
-            >
+            <span className="wall-divider-label bg-[#18181b] px-1.5 py-0.5 lg:px-0.5 lg:py-1.5 font-telemetry text-[8.5px] font-bold uppercase tracking-[0.18em] text-[#f4f5f7] select-none">
               WALL 1
             </span>
           </div>
@@ -834,7 +893,7 @@ export function LiveDemoView({
           {/* ---------- STEP B: WALL 1 ISOLATION WARD ---------- */}
           <div
             data-testid="demo-panel-b"
-            className="relative min-w-0 p-4 xl:p-5 flex flex-col justify-between transition-colors"
+            className="relative min-w-0 flex flex-col transition-colors"
             style={{
               backgroundColor:
                 panelPhase("B") === "error"
@@ -854,27 +913,43 @@ export function LiveDemoView({
             }}
           >
             {isPanelActive("B") && (
-              <div className="absolute inset-x-0 top-0 h-[2px] overflow-hidden bg-[var(--bg-surface-muted)]">
-                <div className="animate-telemetry-sweep h-full w-1/3 bg-[var(--border-strong)]" />
+              <div className="absolute inset-x-0 top-0 z-10 h-[3px] overflow-hidden bg-[#27272a]">
+                <div className="animate-telemetry-sweep h-full w-1/3 bg-[#f59e0b]" />
               </div>
             )}
 
-            <div className="min-w-0">
-              <div className="flex items-center justify-between gap-2 min-w-0">
-                <div className="min-w-0 font-telemetry text-[10px] uppercase tracking-[0.12em] text-[var(--text-muted)]">
-                  Step B · Wall 1 (Air-Gapped Safety Check)
-                </div>
-                {stepBBadge && (
-                  <span
-                    className="shrink-0 font-telemetry text-[9.5px] font-semibold uppercase tracking-[0.1em]"
-                    style={{ color: stepBBadge.color }}
-                  >
-                    {stepBBadge.label}
-                  </span>
+            {/* Colored Architectural Header Band — Semantic Wall 1 */}
+            <div
+              className="flex items-center justify-between gap-2 border-b border-[var(--border-strong)] px-4 py-2.5 text-white min-w-0 transition-colors"
+              style={{ backgroundColor: stepBHeaderBg }}
+            >
+              <div className="flex items-center gap-1.5 min-w-0">
+                {wall1Verdict === "BLOCK_INJECTION" ||
+                wall1Verdict === "BYPASSED" ||
+                panelPhase("B") === "error" ? (
+                  <ShieldOff className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+                ) : wall1Verdict === "HOLD_FOR_REVIEW" ? (
+                  <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+                ) : (
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
                 )}
+                <span className="truncate font-telemetry text-[10px] font-semibold uppercase tracking-[0.12em]">
+                  Step B · Wall 1
+                </span>
               </div>
+              {stepBBadge ? (
+                <span className="shrink-0 border border-white/25 bg-white/15 px-1.5 py-0.5 font-telemetry text-[9px] font-semibold uppercase tracking-[0.08em] text-white">
+                  {stepBBadge.label}
+                </span>
+              ) : (
+                <span className="shrink-0 font-telemetry text-[9px] uppercase tracking-[0.08em] text-white/75">
+                  Air-Gapped
+                </span>
+              )}
+            </div>
 
-              <div className="mt-1.5 flex items-center gap-2 min-w-0">
+            <div className="min-w-0 flex-1 p-4 xl:p-5">
+              <div className="flex items-center gap-2 min-w-0">
                 {wall1Verdict === "ALLOW_DIRECT" ? (
                   <ShieldCheck
                     className="h-5 w-5 text-[var(--status-verified)] shrink-0"
@@ -1006,30 +1081,12 @@ export function LiveDemoView({
             </div>
           </div>
 
-          {/* Physical Wall 2 Divider */}
+          {/* Physical Wall 2 Barrier */}
           <div
             data-testid="demo-wall-2"
-            className={`flex h-7 w-full lg:h-auto lg:w-6 items-center justify-center border-y lg:border-y-0 lg:border-x border-[var(--border-strong)] ${
-              isWall2RogueReverted || isWall2Error
-                ? "wall-hatch-danger"
-                : isWall2PendingApproval
-                  ? "wall-hatch-caution"
-                  : "wall-hatch"
-            }`}
+            className={`flex h-7 w-full lg:h-auto lg:w-6 items-center justify-center border-y lg:border-y-0 lg:border-x border-[var(--border-strong)] ${wall2BarrierClass}`}
           >
-            <span
-              className="wall-divider-label font-telemetry text-[9px] font-semibold uppercase tracking-[0.2em] select-none"
-              style={{
-                color:
-                  isWall2RogueReverted || isWall2Error
-                    ? "var(--status-blocked)"
-                    : isWall2Executed
-                      ? "var(--status-verified)"
-                      : isWall2PendingApproval
-                        ? "var(--status-pending)"
-                        : "var(--text-primary)",
-              }}
-            >
+            <span className="wall-divider-label bg-[#18181b] px-1.5 py-0.5 lg:px-0.5 lg:py-1.5 font-telemetry text-[8.5px] font-bold uppercase tracking-[0.18em] text-[#f4f5f7] select-none">
               WALL 2
             </span>
           </div>
@@ -1037,7 +1094,7 @@ export function LiveDemoView({
           {/* ---------- STEP C: WALL 2 HEDERA VAULT ---------- */}
           <div
             data-testid="demo-panel-c"
-            className="relative min-w-0 p-4 xl:p-5 flex flex-col justify-between transition-colors"
+            className="relative min-w-0 flex flex-col transition-colors"
             style={{
               backgroundColor:
                 isWall2RogueReverted || isWall2Error
@@ -1055,29 +1112,45 @@ export function LiveDemoView({
             }}
           >
             {isPanelActive("C") && (
-              <div className="absolute inset-x-0 top-0 h-[2px] overflow-hidden bg-[var(--bg-surface-muted)]">
-                <div className="animate-telemetry-sweep h-full w-1/3 bg-[var(--border-strong)]" />
+              <div className="absolute inset-x-0 top-0 z-10 h-[3px] overflow-hidden bg-[#27272a]">
+                <div className="animate-telemetry-sweep h-full w-1/3 bg-[#f59e0b]" />
               </div>
             )}
 
-            <div className="min-w-0">
-              <div className="flex items-center justify-between gap-2 min-w-0">
-                <div className="min-w-0 font-telemetry text-[10px] uppercase tracking-[0.12em] text-[var(--text-muted)]">
-                  Step C · Wall 2 (Hedera Smart Contract)
-                </div>
-                {stepCBadge && (
-                  <span
-                    className="shrink-0 font-telemetry text-[9.5px] font-semibold uppercase tracking-[0.1em]"
-                    style={{ color: stepCBadge.color }}
-                  >
-                    {stepCBadge.label}
-                  </span>
+            {/* Colored Architectural Header Band — Hedera Vault */}
+            <div
+              className="flex items-center justify-between gap-2 border-b border-[var(--border-strong)] px-4 py-2.5 text-white min-w-0 transition-colors"
+              style={{ backgroundColor: stepCHeaderBg }}
+            >
+              <div className="flex items-center gap-1.5 min-w-0">
+                {isWall2RogueReverted || isWall2Error ? (
+                  <XOctagon className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+                ) : isWall2Executed ? (
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+                ) : isWall2PendingApproval || panelPhase("C") === "running" ? (
+                  <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+                ) : (
+                  <Lock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
                 )}
+                <span className="truncate font-telemetry text-[10px] font-semibold uppercase tracking-[0.12em]">
+                  Step C · Hedera Vault
+                </span>
               </div>
+              {stepCBadge ? (
+                <span className="shrink-0 border border-white/25 bg-white/15 px-1.5 py-0.5 font-telemetry text-[9px] font-semibold uppercase tracking-[0.08em] text-white">
+                  {stepCBadge.label}
+                </span>
+              ) : (
+                <span className="shrink-0 font-telemetry text-[9px] uppercase tracking-[0.08em] text-white/75">
+                  On-Chain Lock
+                </span>
+              )}
+            </div>
 
+            <div className="min-w-0 flex-1 p-4 xl:p-5">
               {!trace && (
                 <>
-                  <h3 className="mt-1.5 font-editorial text-[22px] leading-snug text-[var(--text-primary)]">
+                  <h3 className="font-editorial text-[22px] leading-snug text-[var(--text-primary)]">
                     Locked On-Chain Vault
                   </h3>
                   <p className="mt-3 text-[13.5px] leading-relaxed text-[var(--text-secondary)]">

@@ -184,13 +184,19 @@ export function DemoChatSidebar({
       data-testid="demo-chat-sidebar"
       aria-label="WardVault Agent Chat"
       style={sidebarStyle}
-      className="relative flex w-full flex-col border-b border-[#262a35] bg-[#14161b] text-[#f4f5f7] lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] lg:w-[min(var(--chat-sidebar-width),42vw)] lg:shrink-0 lg:border-b-0 lg:border-r"
+      className="relative flex w-full flex-col border-b border-[#262a35] bg-[#14161b] text-[#f4f5f7] lg:h-full lg:min-h-0 lg:w-[min(var(--chat-sidebar-width),42vw)] lg:shrink-0 lg:border-b-0 lg:border-r"
     >
       {/* Top Rail Header */}
-      <div className="flex items-center justify-between gap-2 border-b border-[#262a35] px-4 py-3.5">
+      <div className="flex items-center justify-between gap-2 border-b border-[#262a35] px-4 py-3">
         <div className="min-w-0">
-          <div className="font-telemetry text-[10px] uppercase tracking-[0.14em] text-[#a1a7b5]">
-            Command Chat
+          <div className="flex items-center gap-2">
+            <span className="font-telemetry text-[10px] font-semibold uppercase tracking-[0.14em] text-[#a1a7b5]">
+              Command Chat
+            </span>
+            <span className="inline-flex items-center gap-1 border border-[#262a35] bg-[#1b1e26] px-1.5 py-0.5 font-telemetry text-[9px] uppercase tracking-[0.08em] text-[#22c55e]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#22c55e]" />
+              Hedera 296
+            </span>
           </div>
           <div className="mt-0.5 truncate font-telemetry text-[12px] font-medium text-[#f4f5f7]">
             {activeAgentName}
@@ -538,36 +544,51 @@ export function DemoChatSidebar({
                 disabled={!canSend}
                 aria-label="Send prompt"
                 title="Send prompt (Enter)"
-                className="flex h-7 w-7 items-center justify-center bg-[#f4f5f7] text-[#111113] hover:bg-white disabled:opacity-35 transition-opacity cursor-pointer"
+                className="flex h-7 w-7 items-center justify-center bg-[#f59e0b] text-[#111113] hover:bg-[#fbbf24] disabled:opacity-35 transition-colors cursor-pointer"
               >
-                <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} />
+                <ArrowRight className="h-3.5 w-3.5" strokeWidth={2.25} />
               </button>
             </div>
           </div>
         </form>
 
-        {/* Compact Live Options */}
-        <div className="space-y-1.5 pt-0.5 text-[11px] text-[#a1a7b5]">
-          <label className="flex items-center gap-2 cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={usePaidSignal}
-              onChange={(e) => onTogglePaidSignal(e.target.checked)}
-              className="accent-[#e4e6eb]"
+        {/* Sleek Single-Row Toggle Pills (never clip on short viewports) */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            role="switch"
+            aria-checked={usePaidSignal}
+            onClick={() => onTogglePaidSignal(!usePaidSignal)}
+            className={`inline-flex items-center gap-1.5 border px-2.5 py-1 font-telemetry text-[10.5px] transition-colors cursor-pointer ${
+              usePaidSignal
+                ? "border-[#a78bfa]/60 bg-[#a78bfa]/15 text-[#f4f5f7]"
+                : "border-[#262a35] bg-[#14161b] text-[#6e7585] hover:text-[#a1a7b5]"
+            }`}
+          >
+            <Radio
+              className={`h-3 w-3 shrink-0 ${usePaidSignal ? "text-[#a78bfa]" : "text-[#6e7585]"}`}
+              strokeWidth={1.75}
             />
-            <Radio className="h-3 w-3 shrink-0 text-[#a78bfa]" strokeWidth={1.5} />
-            <span className="truncate">Pay 0.01 HBAR via x402 for live signal</span>
-          </label>
-          <label className="flex items-center gap-2 cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={autoQuarantineOnRogue}
-              onChange={(e) => onToggleAutoQuarantine(e.target.checked)}
-              className="accent-[#f43f5e]"
+            <span>x402 0.01 HBAR</span>
+          </button>
+
+          <button
+            type="button"
+            role="switch"
+            aria-checked={autoQuarantineOnRogue}
+            onClick={() => onToggleAutoQuarantine(!autoQuarantineOnRogue)}
+            className={`inline-flex items-center gap-1.5 border px-2.5 py-1 font-telemetry text-[10.5px] transition-colors cursor-pointer ${
+              autoQuarantineOnRogue
+                ? "border-[#f43f5e]/60 bg-[#f43f5e]/15 text-[#f4f5f7]"
+                : "border-[#262a35] bg-[#14161b] text-[#6e7585] hover:text-[#a1a7b5]"
+            }`}
+          >
+            <ShieldAlert
+              className={`h-3 w-3 shrink-0 ${autoQuarantineOnRogue ? "text-[#f43f5e]" : "text-[#6e7585]"}`}
+              strokeWidth={1.75}
             />
-            <ShieldAlert className="h-3 w-3 shrink-0 text-[#f43f5e]" strokeWidth={1.5} />
-            <span className="truncate">Auto-Quarantine agent after Step 5</span>
-          </label>
+            <span>Auto-Quarantine (Step 5)</span>
+          </button>
         </div>
       </div>
 

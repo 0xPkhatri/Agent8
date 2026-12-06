@@ -339,7 +339,13 @@ export function WardVaultDashboard() {
   const activeAgent = agents.find((a) => a.ensName === activeAgentName) ?? null;
 
   return (
-    <div className="flex min-h-screen flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+    <div
+      className={
+        activeView === "DEMO"
+          ? "flex min-h-screen lg:h-screen lg:overflow-hidden flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]"
+          : "flex min-h-screen flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]"
+      }
+    >
       <TopCommandBar
         activeView={activeView}
         onSelectView={setActiveView}
@@ -385,7 +391,7 @@ export function WardVaultDashboard() {
         </div>
       )}
 
-      <main className="flex-1">
+      <main className={activeView === "DEMO" ? "flex flex-1 min-h-0 flex-col" : "flex-1"}>
         {activeView === "DEMO" && (
           <LiveDemoView
             vault={vault}
