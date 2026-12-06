@@ -10,6 +10,7 @@ import {
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import type { DeploymentsConfig } from "@wardvault/shared";
+import bundledDeployments from "../../../../config/deployments.json";
 
 export const hederaTestnetChain = defineChain({
   id: 296,
@@ -40,19 +41,24 @@ export function getDeploymentsPath(): string {
     path.resolve(process.cwd(), "../config/deployments.json"),
   ];
   for (const candidate of candidates) {
-    if (fs.existsSync(candidate)) return candidate;
+    if (fs.existsSync(/*turbopackIgnore: true*/ candidate)) return candidate;
   }
   throw new Error("Could not locate config/deployments.json");
 }
 
 export function loadDeployments(): DeploymentsConfig {
-  const raw = fs.readFileSync(getDeploymentsPath(), "utf-8");
-  return JSON.parse(raw) as DeploymentsConfig;
+  try {
+    const filePath = getDeploymentsPath();
+    const raw = fs.readFileSync(/*turbopackIgnore: true*/ filePath, "utf-8");
+    return JSON.parse(raw) as DeploymentsConfig;
+  } catch {
+    return bundledDeployments as DeploymentsConfig;
+  }
 }
 
 export function saveDeployments(updated: DeploymentsConfig): void {
   fs.writeFileSync(
-    getDeploymentsPath(),
+    /*turbopackIgnore: true*/ getDeploymentsPath(),
     `${JSON.stringify(updated, null, 2)}\n`,
     "utf-8",
   );

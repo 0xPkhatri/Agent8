@@ -1,5 +1,5 @@
-import { deploymentsConfigSchema } from "./schemas.js";
-import type { DeploymentsConfig } from "./types.js";
+import { deploymentsConfigSchema } from "./schemas";
+import type { DeploymentsConfig } from "./types";
 
 export function parseDeploymentsConfig(raw: unknown): DeploymentsConfig {
   return deploymentsConfigSchema.parse(raw);

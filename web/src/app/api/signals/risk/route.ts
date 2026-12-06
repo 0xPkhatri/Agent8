@@ -10,7 +10,6 @@ import {
 } from "@/lib/hedera";
 import { checkRateLimit } from "@/lib/http/rate-limit";
 
-export const dynamic = "force-dynamic";
 
 const bodySchema = z.object({
   asset: z.enum(["HBAR", "BTC"]).default("HBAR"),

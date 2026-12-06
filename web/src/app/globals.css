@@ -1,26 +1,144 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+:root,
+[data-theme="light"] {
+  --bg-canvas: #f6f5f0;
+  --bg-surface: #ffffff;
+  --bg-surface-muted: #efece4;
+  --bg-surface-hover: #f2efe7;
+  --border-subtle: #ddd9ce;
+  --border-strong: #18181b;
+  --text-primary: #111113;
+  --text-secondary: #57534e;
+  --text-muted: #78716c;
+
+  --status-verified: #15803d;
+  --status-verified-soft: rgba(21, 128, 61, 0.11);
+  --status-verified-border: rgba(21, 128, 61, 0.35);
+
+  --status-pending: #b45309;
+  --status-pending-soft: rgba(180, 83, 9, 0.1);
+  --status-pending-border: rgba(180, 83, 9, 0.35);
+
+  --status-blocked: #dc2626;
+  --status-blocked-soft: rgba(220, 38, 38, 0.09);
+  --status-blocked-border: rgba(220, 38, 38, 0.4);
+
+  --accent-hedera: #5b21b6;
+  --accent-ens: #0369a1;
+
+  --hatch-line: rgba(24, 24, 27, 0.08);
+  --hatch-danger: rgba(220, 38, 38, 0.12);
+  --hatch-caution: rgba(180, 83, 9, 0.1);
+}
+
+[data-theme="dark"] {
+  --bg-canvas: #0d0e11;
+  --bg-surface: #14161b;
+  --bg-surface-muted: #1b1e26;
+  --bg-surface-hover: #20242e;
+  --border-subtle: #262a35;
+  --border-strong: #e4e6eb;
+  --text-primary: #f4f5f7;
+  --text-secondary: #a1a7b5;
+  --text-muted: #6e7585;
+
+  --status-verified: #22c55e;
+  --status-verified-soft: rgba(34, 197, 94, 0.14);
+  --status-verified-border: rgba(34, 197, 94, 0.38);
+
+  --status-pending: #f59e0b;
+  --status-pending-soft: rgba(245, 158, 11, 0.14);
+  --status-pending-border: rgba(245, 158, 11, 0.38);
+
+  --status-blocked: #f43f5e;
+  --status-blocked-soft: rgba(244, 63, 94, 0.14);
+  --status-blocked-border: rgba(244, 63, 94, 0.42);
+
+  --accent-hedera: #a78bfa;
+  --accent-ens: #38bdf8;
+
+  --hatch-line: rgba(244, 245, 247, 0.07);
+  --hatch-danger: rgba(244, 63, 94, 0.16);
+  --hatch-caution: rgba(245, 158, 11, 0.14);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  text-rendering: optimizeLegibility;
+}
+
+.font-editorial {
+  font-family: var(--font-serif);
+}
+
+.font-telemetry {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Architectural 45-degree technical drafting hatch for physical security walls */
+.wall-hatch {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 5px,
+    var(--hatch-line) 5px,
+    var(--hatch-line) 6px
+  );
+}
+
+.wall-hatch-danger {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 5px,
+    var(--hatch-danger) 5px,
+    var(--hatch-danger) 6px
+  );
+}
+
+.wall-hatch-caution {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 5px,
+    var(--hatch-caution) 5px,
+    var(--hatch-caution) 6px
+  );
+}
+
+/* Verbatim Owner Quote Mechanical Match Highlight */
+.quote-mark {
+  background-color: var(--status-verified-soft);
+  color: var(--text-primary);
+  border-bottom: 1.5px solid var(--status-verified);
+  padding: 0 3px;
+}
+
+@keyframes telemetry-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+
+.animate-telemetry-sweep {
+  animation: telemetry-sweep 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-telemetry-sweep {
+    animation: none;
+  }
 }

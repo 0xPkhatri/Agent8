@@ -8,10 +8,10 @@
 
 | Field | Value |
 | :--- | :--- |
-| **Current Authorized Phase** | **Phase 8 — Frontend Implementation (Swiss Architectural Glass-Box Dashboard) (`IN PROGRESS`)** |
-| **Active Conversation** | Master Architecture & Frontend Design Spec (Phase 7) |
+| **Current Authorized Phase** | **NONE — Phase 8 Complete & Production Build Passing, Awaiting Owner Visual Review** |
+| **Active Conversation** | Master Architecture & Frontend Implementation (Phase 8) |
 | **Last Updated** | 2026-12-06 |
-| **Git HEAD** | `e84bdc7` (`feat(api): wire x402 Blocky402 signal agent, Streamable HTTP MCP server, and backend API routes` on `origin/main`) |
+| **Git HEAD** | `fc16e6f` (`docs(design): finalize approved WardVault frontend design specification` on `origin/main`) |
 | **Live Deployment URL** | Not yet deployed (Phase 10) |
 
 ---
@@ -28,8 +28,8 @@
 | **Phase 4** | ENSv2 on Sepolia (Subtree Fleet, ENSIP-25/26/28/31 & EAC) | ENSv2 Integrations | `DONE` | `DEP-05` (Verified) | `4c2743b` |
 | **Phase 5** | AI Strategist + Wall 1 Isolation Ward & Memory Guard | AI & Security | `DONE` | `DEP-06` (Verified) | `8201390` |
 | **Phase 6** | x402 Paid Signal Agent, Streamable HTTP MCP & Core APIs | Backend / x402 / MCP | `DONE` | `DEP-02..07` (Verified) | `e84bdc7` |
-| **Phase 7** | Frontend Research & Design Spec Approval *(NO CODE)* | Frontend Research & Design | `DONE` | None | *(committed in Phase 7)* |
-| **Phase 8** | Frontend Implementation (Glass-Box Dashboard) | Frontend Implementation | `IN PROGRESS` | Phase 6 + Phase 7 Approval | — |
+| **Phase 7** | Frontend Research & Design Spec Approval *(NO CODE)* | Frontend Research & Design | `DONE` | None | `fc16e6f` |
+| **Phase 8** | Frontend Implementation (Glass-Box Dashboard) | Frontend Implementation | `AWAITING REVIEW` | Phase 6 + Phase 7 Approval | *(ready to commit)* |
 | **Phase 9** | *(Optional)* Hedera Schedule Service (`0x16b`) Keeperless Guard | Hedera / Contracts | `PENDING (OPTIONAL)` | `DEP-02` | — |
 | **Phase 10** | E2E QA, Live Vercel Deploy & ETHGlobal Submission | Final Integration & QA | `PENDING` | `DEP-08`, `DEP-09` | — |
 
@@ -63,9 +63,9 @@ Full setup instructions & secret-handling rules live in [EXTERNAL_DEPENDENCIES.m
 
 ## 5. Decisions Awaiting Owner Approval
 
-1. **Approve `DESIGN_SPEC.md` (Stage D Gate)?** Review the Institutional Security Telemetry Lab visual system, 3-Zone Glass-Box Visualizer layout, and 4-tab Workbench in [DESIGN_SPEC.md](./DESIGN_SPEC.md) — let me know any tweaks you want or approve as-is.
-2. **Commit & Push Phase 7 (`docs(design): finalize approved WardVault frontend design specification`)?**
-3. **Authorize Phase 8 — Frontend Implementation (`web/src/`)?** Once you approve `DESIGN_SPEC.md`, Phase 8 builds the complete live Glass-Box Dashboard wired 1:1 to all 12 Phase 6 APIs.
+1. **Visual Review of WardVault Dashboard:** Start `pnpm --dir web dev` in your Mac terminal and open `http://localhost:3000` to inspect Warm Architectural Light + Matte Dark toggle, 3-Zone Dual-Wall Security Blueprint, and live Hedera/Sepolia actions. Tell me any visual/UX tweaks you want!
+2. **Commit & Push Phase 8?** Confirm whether to commit & push (`feat(web): build Swiss architectural Glass-Box WardVault dashboard`).
+3. **Skip Optional Phase 9 (HSS `0x16b`) or Proceed Directly to Phase 10 (Vercel Deploy, Live ENSIP-26 MCP Binding, README & Demo Submission)?**
 
 ---
 
@@ -100,6 +100,7 @@ Full setup instructions & secret-handling rules live in [EXTERNAL_DEPENDENCIES.m
 | Phase 6 | `pnpm --dir web test:api` (Live E2E API, Blocky402 x402, Wall 1/2 & MCP Suite) | `PASSED` | **7/7 tests passed**: live `/api/health`, `/api/vault/state`, `/api/audit/hcs`, `/api/ens/resolve`, `/api/ens/fleet`; live x402 v2 Blocky402 Hedera settlement (`0.0.7162784@1796501605.063445034`); full live `/api/agent/run` (`ALLOW_DIRECT`, `quoteVerified=true`, swap `0x567c...9ce8`); `/api/redteam/inject` blocks `DRAIN_NEWS` & `MEMORY_POISON`; live `/api/redteam/rogue` on-chain revert (`0xda56...a2db`); Streamable HTTP `/api/mcp` `tools/list` + `propose_governed_trade` unsigned calldata |
 | Phase 6 | `pnpm --dir web exec tsc --noEmit`, `pnpm --dir web lint`, `pnpm run test:shared` | `PASSED` | 0 TypeScript errors, 0 ESLint errors/warnings, **6/6 shared tests passed** |
 | Phase 7 | Design Walkthrough & Zero-Code Check (`git status --short`) | `PASSED` | Completed Stages A–D in `DESIGN_SPEC.md`, mapped 1:1 to all 12 Phase 6 APIs and 3-min demo script; zero frontend code files modified |
+| Phase 8 | `pnpm --dir web exec tsc --noEmit`, `pnpm --dir web lint`, `pnpm --dir web build`, `pnpm run test:shared` | `PASSED` | 0 TS errors, 0 ESLint errors/warnings, **full Next.js 16.5 Turbopack production build succeeded in 1.3s** (16/16 routes, zero warnings), **6/6 shared tests passed** |
 
 ---
 

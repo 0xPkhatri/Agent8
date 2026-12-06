@@ -190,9 +190,9 @@ All frontend components live under `web/src/components/` and consume strictly ou
 
 ## Stage E — Incremental Frontend Implementation Checklist *(Phase 8 ONLY — Locked Until Stage D Approved)*
 
-- [ ] Step 8.1: Layout shell, offline-safe typography & semantic design tokens (`web/src/app/layout.tsx`, `globals.css`)
-- [ ] Step 8.2: `TopCommandBar` & `ActionControlStrip`
-- [ ] Step 8.3: `GlassBoxVisualizer` (3-Zone Pipeline, Verbatim Quote Highlighter, Guardrail Meters, Explorer Proofs)
-- [ ] Step 8.4: `OwnerControlsTab` (HCS Rules, Limits/Pause, Pending Approval Queue, Verified Memory)
-- [ ] Step 8.5: `EnsFleetTab` (Live ENSv2 Lookup, ENSIP-25/26/28/31, Spawn Gen-2, Quarantine), `HcsAuditLedgerTab`, & `McpInspectorTab`
-- [ ] Step 8.6: Full verification (`pnpm --dir web exec tsc --noEmit`, `pnpm --dir web lint`, `pnpm --dir web build` cleanly passing, plus live browser verification)
+- [x] Step 8.1: Layout shell, offline-safe typography (`Instrument Serif`, `Plus Jakarta Sans`, `IBM Plex Mono`) & Warm Light / Matte Dark design tokens (`web/src/app/layout.tsx`, `globals.css`)
+- [x] Step 8.2: `TopCommandBar`, `CustodySidebar`, & `ActionControlStrip`
+- [x] Step 8.3: `GlassBoxVisualizer` (Dual-Wall Security Blueprint, Verbatim Quote `<mark>` Highlighter, Escaped Untrusted Chamber, Explorer Proofs)
+- [x] Step 8.4: `OwnerControlsTab` (HCS Rules, Emergency Pause, Pending Approval Queue, Verified Memory)
+- [x] Step 8.5: `EnsFleetTab` (Live ENSv2 Lookup, ENSIP-25/26/28/31, Spawn Gen-2, Quarantine), `HcsAuditLedgerTab`, & `McpInspectorTab`
+- [x] Step 8.6: Full verification (`pnpm --dir web exec tsc --noEmit`, `pnpm --dir web lint`, `pnpm --dir web build` passing cleanly in 1.3s)

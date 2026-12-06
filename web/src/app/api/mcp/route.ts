@@ -1,7 +1,6 @@
 import { handleMcpHttpRequest } from "@/lib/mcp/server";
 import { loadDeployments } from "@/lib/hedera";
 
-export const dynamic = "force-dynamic";
 
 export async function GET() {
   const deployments = loadDeployments();

@@ -3,7 +3,6 @@ import { tryPublishHcsAuditEvent, updateVaultLimits } from "@/lib/hedera";
 import { ownerRulesStore } from "@/lib/store/rules-store";
 import { checkRateLimit } from "@/lib/http/rate-limit";
 
-export const dynamic = "force-dynamic";
 
 const limitsSchema = z.object({
   ownerRuleText: z.string().min(3).max(1000).optional(),

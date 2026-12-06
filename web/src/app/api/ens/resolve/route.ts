@@ -3,7 +3,6 @@ import { z } from "zod";
 import { buildEnsAppUrl, resolveAgentEnsProfile } from "@/lib/ens";
 import { loadDeployments } from "@/lib/hedera";
 
-export const dynamic = "force-dynamic";
 
 const querySchema = z.object({
   name: z

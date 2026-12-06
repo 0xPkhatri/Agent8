@@ -21,7 +21,6 @@ import {
 import { ownerRulesStore } from "@/lib/store/rules-store";
 import { checkRateLimit } from "@/lib/http/rate-limit";
 
-export const dynamic = "force-dynamic";
 
 const runSchema = z.object({
   agentEnsName: z.string().min(4).max(255).default("trader-1.wardvault.eth"),

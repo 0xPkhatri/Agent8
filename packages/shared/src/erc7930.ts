@@ -1,4 +1,4 @@
-import type { HexString } from "./types.js";
+import type { HexString } from "./types";
 
 /**
  * ERC-7930 Interoperable Address & Chain Identifier Binary Codec

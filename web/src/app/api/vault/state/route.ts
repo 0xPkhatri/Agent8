@@ -1,7 +1,6 @@
 import { readVaultStateSnapshot } from "@/lib/hedera";
 import { ownerRulesStore } from "@/lib/store/rules-store";
 
-export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {

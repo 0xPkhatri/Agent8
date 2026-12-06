@@ -2,7 +2,6 @@ import { z } from "zod";
 import { resolveVaultProposal, tryPublishHcsAuditEvent } from "@/lib/hedera";
 import { checkRateLimit } from "@/lib/http/rate-limit";
 
-export const dynamic = "force-dynamic";
 
 const approveSchema = z.object({
   proposalId: z.number().int().nonnegative(),

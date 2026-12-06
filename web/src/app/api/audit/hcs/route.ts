@@ -1,7 +1,6 @@
 import type { NextRequest } from "next/server";
 import { readHcsAuditEntries } from "@/lib/hedera";
 
-export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
   const rawLimit = Number(request.nextUrl.searchParams.get("limit") || "25");

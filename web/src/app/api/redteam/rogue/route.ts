@@ -8,7 +8,6 @@ import {
 import { quarantineEnsAgent } from "@/lib/ens";
 import { checkRateLimit } from "@/lib/http/rate-limit";
 
-export const dynamic = "force-dynamic";
 
 const rogueSchema = z.object({
   agentAddress: z
