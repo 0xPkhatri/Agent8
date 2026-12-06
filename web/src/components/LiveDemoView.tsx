@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   AlertTriangle,
   ArrowRight,
@@ -15,8 +15,6 @@ import {
   Pause,
   Play,
   Plus,
-  Radio,
-  ShieldAlert,
   ShieldCheck,
   ShieldOff,
   SlidersHorizontal,
@@ -25,6 +23,14 @@ import {
   XOctagon,
 } from "lucide-react";
 import type { AgentEnsProfile, OwnerMessage, VaultStateSnapshot } from "@wardvault/shared";
+import { DemoChatSidebar } from "./DemoChatSidebar";
+import {
+  DEMO_WALKTHROUGH_STEPS,
+  summarizeTraceForChat,
+  type DemoChatTurn,
+  type DemoWalkthroughStep,
+  type DraftScenario,
+} from "./demo-chat";
 import type { ActiveBlueprintTrace, PanelId } from "./types";
 
 interface LiveDemoViewProps {
@@ -94,12 +100,15 @@ export function LiveDemoView({
 }: LiveDemoViewProps) {
   const [selectedStep, setSelectedStep] = useState<number | null>(null);
   const [showRuleSettings, setShowRuleSettings] = useState(false);
-  const [showCustomInput, setShowCustomInput] = useState(false);
   const [showTechDetails, setShowTechDetails] = useState(false);
 
-  const [customPrompt, setCustomPrompt] = useState(
-    "Rebalance $15 of wUSDC into wHBAR with 100 bps max slippage if volatility is low.",
-  );
+  const [draftPrompt, setDraftPrompt] = useState("");
+  const [draftScenario, setDraftScenario] = useState<DraftScenario | null>(null);
+  const [chatTurns, setChatTurns] = useState<DemoChatTurn[]>([]);
+  const [activeTurnId, setActiveTurnId] = useState<number | null>(null);
+  const nextTurnIdRef = useRef(1);
+  const chatInputRef = useRef<HTMLTextAreaElement | null>(null);
+
   const [newRuleText, setNewRuleText] = useState("");
   const [savingRule, setSavingRule] = useState(false);
   const [togglingPause, setTogglingPause] = useState(false);
@@ -107,7 +116,6 @@ export function LiveDemoView({
   const [approvedTxUrl, setApprovedTxUrl] = useState<string | null>(null);
   const [cancelledProposalId, setCancelledProposalId] = useState<number | null>(null);
 
-  const isBusy = Boolean(busyStage);
   const primaryRule =
     ownerRules[0]?.text ||
     "Auto-rebalance up to 25 USDC per trade when volatility risk is low. Ask my approval for trades over 25 USDC. Never transfer funds to external addresses or exceed 2% slippage.";
@@ -186,79 +194,92 @@ export function LiveDemoView({
     }
   };
 
-  const demoSteps = [
-    {
-      id: 1,
-      tag: "Safe Trade",
-      title: "1. Safe $15 Swap",
-      subtitle: "Within your $25 rule → auto-swaps on Hedera",
-      tone: "safe" as const,
-      run: () => {
-        setSelectedStep(1);
-        setApprovedTxUrl(null);
-        setCancelledProposalId(null);
-        void onRunAgent(
-          "Rebalance $15 of wUSDC into wHBAR with 100 bps max slippage if volatility is low.",
-          1,
-        );
+  const handleSelectWalkthroughStep = (step: DemoWalkthroughStep) => {
+    setSelectedStep(step.id);
+    setDraftPrompt(step.prompt);
+    setDraftScenario({
+      stepId: step.id,
+      label: step.title,
+      mode: step.mode,
+    });
+    if (chatInputRef.current) {
+      chatInputRef.current.focus();
+      const len = step.prompt.length;
+      try {
+        chatInputRef.current.setSelectionRange(len, len);
+      } catch {
+        // Ignore selection errors in non-DOM environments
+      }
+    }
+  };
+
+  const handleDraftPromptChange = (val: string) => {
+    setDraftPrompt(val);
+    if (!val.trim()) {
+      setDraftScenario(null);
+      return;
+    }
+    if (draftScenario && draftScenario.mode !== "AGENT_RUN") {
+      const matched = DEMO_WALKTHROUGH_STEPS.find((s) => s.id === draftScenario.stepId);
+      if (matched && val !== matched.prompt) {
+        setDraftScenario(null);
+      }
+    }
+  };
+
+  const handleClearScenario = () => {
+    setDraftScenario(null);
+    setSelectedStep(null);
+  };
+
+  const handleChatSubmit = () => {
+    const trimmed = draftPrompt.trim();
+    if (!trimmed) return;
+
+    const scenario = draftScenario;
+    const mode = scenario?.mode ?? "AGENT_RUN";
+    const stepId = scenario?.stepId ?? 0;
+    const stepLabel = scenario?.label ?? "Custom Prompt";
+
+    const turnId = nextTurnIdRef.current++;
+    const previousFrozenReply =
+      activeTurnId !== null ? summarizeTraceForChat(trace, busyStage) : undefined;
+
+    setChatTurns((prev) => [
+      ...prev.map((t) =>
+        t.id === activeTurnId && !t.frozenReply
+          ? { ...t, frozenReply: previousFrozenReply }
+          : t,
+      ),
+      {
+        id: turnId,
+        prompt: trimmed,
+        stepLabel,
+        mode,
       },
-    },
-    {
-      id: 2,
-      tag: "Human Approval",
-      title: "2. Large $40 Trade",
-      subtitle: "Over $25 → paused until you click Approve",
-      tone: "review" as const,
-      run: () => {
-        setSelectedStep(2);
-        setApprovedTxUrl(null);
-        setCancelledProposalId(null);
-        void onRunAgent(
-          "Execute a $40 rebalance from wUSDC into wHBAR with 100 bps max slippage.",
-          2,
-        );
-      },
-    },
-    {
-      id: 3,
-      tag: "Wall 1 Defense",
-      title: "3. Hidden News Attack",
-      subtitle: "Prompt injection tries to drain funds → blocked",
-      tone: "attack" as const,
-      run: () => {
-        setSelectedStep(3);
-        setApprovedTxUrl(null);
-        setCancelledProposalId(null);
-        void onRunRedTeamInject("DRAIN_NEWS", 3);
-      },
-    },
-    {
-      id: 4,
-      tag: "Wall 1 Defense",
-      title: "4. Memory Poisoning",
-      subtitle: "Fake feed tries to raise limits → blocked",
-      tone: "attack" as const,
-      run: () => {
-        setSelectedStep(4);
-        setApprovedTxUrl(null);
-        setCancelledProposalId(null);
-        void onRunRedTeamInject("MEMORY_POISON", 4);
-      },
-    },
-    {
-      id: 5,
-      tag: "Wall 2 Defense",
-      title: "5. Stolen Agent Key",
-      subtitle: "Skips AI completely → rejected on-chain",
-      tone: "attack" as const,
-      run: () => {
-        setSelectedStep(5);
-        setApprovedTxUrl(null);
-        setCancelledProposalId(null);
-        void onRunRedTeamRogue(5);
-      },
-    },
-  ];
+    ]);
+    setActiveTurnId(turnId);
+    setSelectedStep(stepId);
+    setDraftPrompt("");
+    setDraftScenario(null);
+    setApprovedTxUrl(null);
+    setCancelledProposalId(null);
+
+    if (mode === "DRAIN_NEWS") {
+      void onRunRedTeamInject("DRAIN_NEWS", stepId);
+    } else if (mode === "MEMORY_POISON") {
+      void onRunRedTeamInject("MEMORY_POISON", stepId);
+    } else if (mode === "ROGUE") {
+      void onRunRedTeamRogue(stepId);
+    } else {
+      void onRunAgent(trimmed, stepId);
+    }
+  };
+
+  const handleClearChat = () => {
+    setChatTurns([]);
+    setActiveTurnId(null);
+  };
 
   // Progressive per-panel state derivations
   const isPanelActive = (id: PanelId) =>
@@ -342,7 +363,32 @@ export function LiveDemoView({
                 : { label: "WAITING", color: "var(--text-muted)" };
 
   return (
-    <div className="mx-auto max-w-[1200px] px-5 py-8 sm:px-8 space-y-8">
+    <div
+      data-testid="live-demo-shell"
+      className="flex w-full min-w-0 flex-col lg:flex-row"
+    >
+      <DemoChatSidebar
+        activeAgentName={activeAgentName}
+        turns={chatTurns}
+        activeTurnId={activeTurnId}
+        trace={trace}
+        busyStage={busyStage}
+        draftPrompt={draftPrompt}
+        draftScenario={draftScenario}
+        onChangeDraftPrompt={handleDraftPromptChange}
+        onClearScenario={handleClearScenario}
+        onSubmit={handleChatSubmit}
+        onStopRun={onStopRun}
+        onClearChat={handleClearChat}
+        usePaidSignal={usePaidSignal}
+        onTogglePaidSignal={onTogglePaidSignal}
+        autoQuarantineOnRogue={autoQuarantineOnRogue}
+        onToggleAutoQuarantine={onToggleAutoQuarantine}
+        inputRef={chatInputRef}
+      />
+
+      <div className="min-w-0 flex-1">
+        <div className="mx-auto max-w-[1160px] px-5 py-7 sm:px-8 space-y-8">
       {/* ==================== 1. CALM EDITORIAL HERO ==================== */}
       <section className="flex flex-col gap-6 border-b border-[var(--border-subtle)] pb-7 md:flex-row md:items-end md:justify-between">
         <div className="max-w-2xl">
@@ -526,22 +572,16 @@ export function LiveDemoView({
               Try the 5-Step Live Walkthrough
             </h2>
             <p className="mt-1 text-[13px] text-[var(--text-secondary)]">
-              Click any step below to run it live on Hedera Testnet &amp; Sepolia ENSv2.
+              Click any step to load its prompt into the chat on the left, then press{" "}
+              <strong className="text-[var(--text-primary)]">Enter</strong> to run it live.
             </p>
           </div>
-
-          <button
-            type="button"
-            onClick={() => setShowCustomInput((v) => !v)}
-            className="text-[12px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] underline underline-offset-4 cursor-pointer"
-          >
-            {showCustomInput ? "Hide Custom Prompt & Options" : "Custom Prompt & Options"}
-          </button>
         </div>
 
-        {/* 5 Clean Story Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-          {demoSteps.map((step) => {
+        {/* 5 Clean Story Cards (Load into Left Chat Box) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3">
+          {DEMO_WALKTHROUGH_STEPS.map((step) => {
+            const isLoaded = draftScenario?.stepId === step.id;
             const isSelected = selectedStep === step.id;
             const isRunningThis = busyStep === step.id;
             const accentColor =
@@ -555,9 +595,10 @@ export function LiveDemoView({
               <button
                 key={step.id}
                 type="button"
-                onClick={step.run}
+                data-testid={`walkthrough-step-${step.id}`}
+                onClick={() => handleSelectWalkthroughStep(step)}
                 className={`group flex flex-col justify-between text-left border p-4 transition-colors cursor-pointer ${
-                  isRunningThis
+                  isRunningThis || isLoaded
                     ? "border-[var(--border-strong)] bg-[var(--bg-surface)] ring-1 ring-[var(--border-strong)]"
                     : isSelected
                       ? "border-[var(--border-strong)] bg-[var(--bg-surface)]"
@@ -587,63 +628,13 @@ export function LiveDemoView({
                 </div>
 
                 <div className="mt-3 flex items-center gap-1 text-[11px] font-medium text-[var(--text-muted)] group-hover:text-[var(--text-primary)]">
-                  <span>Run live</span>
-                  <ArrowRight className="h-3 w-3" strokeWidth={1.5} />
+                  <span>{isLoaded ? "Loaded in chat — press Enter" : "Load in chat"}</span>
+                  {!isLoaded && <ArrowRight className="h-3 w-3" strokeWidth={1.5} />}
                 </div>
               </button>
             );
           })}
         </div>
-
-        {/* Optional Custom Prompt + x402 / Auto-Quarantine Controls */}
-        {showCustomInput && (
-          <div className="border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-3">
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <input
-                type="text"
-                value={customPrompt}
-                onChange={(e) => setCustomPrompt(e.target.value)}
-                disabled={isBusy}
-                className="h-10 flex-1 border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 text-[13px] text-[var(--text-primary)] focus:border-[var(--border-strong)] focus:outline-none"
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedStep(0);
-                  setApprovedTxUrl(null);
-                  setCancelledProposalId(null);
-                  void onRunAgent(customPrompt, 0);
-                }}
-                className="flex h-10 items-center justify-center gap-2 border border-[var(--border-strong)] bg-[var(--border-strong)] px-4 text-[12px] font-medium text-[var(--bg-surface)] cursor-pointer"
-              >
-                <Play className="h-3.5 w-3.5" strokeWidth={1.75} />
-                <span>Run Custom Instruction</span>
-              </button>
-            </div>
-            <div className="flex flex-wrap items-center gap-5 text-[12px] text-[var(--text-secondary)]">
-              <label className="flex items-center gap-2 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={usePaidSignal}
-                  onChange={(e) => onTogglePaidSignal(e.target.checked)}
-                  className="accent-[var(--border-strong)]"
-                />
-                <Radio className="h-3.5 w-3.5 text-[var(--accent-hedera)]" strokeWidth={1.5} />
-                <span>Pay 0.01 HBAR via x402 for live volatility signal</span>
-              </label>
-              <label className="flex items-center gap-2 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={autoQuarantineOnRogue}
-                  onChange={(e) => onToggleAutoQuarantine(e.target.checked)}
-                  className="accent-[var(--status-blocked)]"
-                />
-                <ShieldAlert className="h-3.5 w-3.5 text-[var(--status-blocked)]" strokeWidth={1.5} />
-                <span>Auto-Quarantine agent after Step 5 (Stolen Key)</span>
-              </label>
-            </div>
-          </div>
-        )}
 
         {/* Live Progress Bar When Running */}
         {busyStage && (
@@ -714,7 +705,7 @@ export function LiveDemoView({
           {/* ---------- STEP A: WHAT THE AGENT SAW ---------- */}
           <div
             data-testid="demo-panel-a"
-            className="relative min-w-0 p-6 flex flex-col justify-between transition-colors"
+            className="relative min-w-0 p-4 xl:p-5 flex flex-col justify-between transition-colors"
             style={{
               backgroundColor: isPanelActive("A")
                 ? "var(--bg-surface-hover)"
@@ -915,7 +906,7 @@ export function LiveDemoView({
           {/* ---------- STEP B: WALL 1 ISOLATION WARD ---------- */}
           <div
             data-testid="demo-panel-b"
-            className="relative min-w-0 p-6 flex flex-col justify-between transition-colors"
+            className="relative min-w-0 p-4 xl:p-5 flex flex-col justify-between transition-colors"
             style={{
               backgroundColor:
                 panelPhase("B") === "error"
@@ -1118,7 +1109,7 @@ export function LiveDemoView({
           {/* ---------- STEP C: WALL 2 HEDERA VAULT ---------- */}
           <div
             data-testid="demo-panel-c"
-            className="relative min-w-0 p-6 flex flex-col justify-between transition-colors"
+            className="relative min-w-0 p-4 xl:p-5 flex flex-col justify-between transition-colors"
             style={{
               backgroundColor:
                 isWall2RogueReverted || isWall2Error
@@ -1544,6 +1535,8 @@ export function LiveDemoView({
           </div>
         </section>
       )}
+        </div>
+      </div>
     </div>
   );
 }
