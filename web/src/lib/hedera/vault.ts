@@ -40,6 +40,33 @@ const PROPOSAL_STATUS_MAP: Record<number, VaultProposal["status"]> = {
   3: "CANCELLED",
 };
 
+const TRANSIENT_HEDERA_READ_RE =
+  /FAIL_INVALID|429|502|503|504|timeout|timed out|ECONNRESET|socket hang up|fetch failed/i;
+
+/**
+ * Retries transient Hedera Testnet HashIO JSON-RPC read blips (such as `FAIL_INVALID`
+ * from mirror-node EVM simulation under burst reads) without masking real errors.
+ */
+async function retryTransientHederaRead<T>(
+  fn: () => Promise<T>,
+  maxAttempts = 3,
+): Promise<T> {
+  let lastErr: unknown;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      return await fn();
+    } catch (err) {
+      lastErr = err;
+      const msg = err instanceof Error ? err.message : String(err);
+      if (attempt >= maxAttempts || !TRANSIENT_HEDERA_READ_RE.test(msg)) {
+        throw err;
+      }
+      await new Promise((r) => setTimeout(r, attempt * 300));
+    }
+  }
+  throw lastErr;
+}
+
 /** Reads live WardVault state directly from Hedera Testnet (296). */
 export async function readVaultStateSnapshot(): Promise<VaultStateSnapshot> {
   const deployments = loadDeployments();
@@ -53,36 +80,48 @@ export async function readVaultStateSnapshot(): Promise<VaultStateSnapshot> {
 
   const [owner, limits, balances, spentTodayUsd, agentsTuple, nextProposalId] =
     await Promise.all([
-      publicClient.readContract({
-        address: vaultAddress,
-        abi: WARD_VAULT_ABI,
-        functionName: "owner",
-      }),
-      publicClient.readContract({
-        address: vaultAddress,
-        abi: WARD_VAULT_ABI,
-        functionName: "getLimits",
-      }),
-      publicClient.readContract({
-        address: vaultAddress,
-        abi: WARD_VAULT_ABI,
-        functionName: "getBalances",
-      }),
-      publicClient.readContract({
-        address: vaultAddress,
-        abi: WARD_VAULT_ABI,
-        functionName: "getSpentTodayUsd",
-      }),
-      publicClient.readContract({
-        address: vaultAddress,
-        abi: WARD_VAULT_ABI,
-        functionName: "getAgents",
-      }),
-      publicClient.readContract({
-        address: vaultAddress,
-        abi: WARD_VAULT_ABI,
-        functionName: "nextProposalId",
-      }),
+      retryTransientHederaRead(() =>
+        publicClient.readContract({
+          address: vaultAddress,
+          abi: WARD_VAULT_ABI,
+          functionName: "owner",
+        }),
+      ),
+      retryTransientHederaRead(() =>
+        publicClient.readContract({
+          address: vaultAddress,
+          abi: WARD_VAULT_ABI,
+          functionName: "getLimits",
+        }),
+      ),
+      retryTransientHederaRead(() =>
+        publicClient.readContract({
+          address: vaultAddress,
+          abi: WARD_VAULT_ABI,
+          functionName: "getBalances",
+        }),
+      ),
+      retryTransientHederaRead(() =>
+        publicClient.readContract({
+          address: vaultAddress,
+          abi: WARD_VAULT_ABI,
+          functionName: "getSpentTodayUsd",
+        }),
+      ),
+      retryTransientHederaRead(() =>
+        publicClient.readContract({
+          address: vaultAddress,
+          abi: WARD_VAULT_ABI,
+          functionName: "getAgents",
+        }),
+      ),
+      retryTransientHederaRead(() =>
+        publicClient.readContract({
+          address: vaultAddress,
+          abi: WARD_VAULT_ABI,
+          functionName: "nextProposalId",
+        }),
+      ),
     ]);
 
   const [agentAddrs, activeFlags, quarantinedFlags] = agentsTuple;
@@ -99,12 +138,14 @@ export async function readVaultStateSnapshot(): Promise<VaultStateSnapshot> {
   const startId = Math.max(0, proposalCount - 15);
   const proposalsRaw = await Promise.all(
     Array.from({ length: proposalCount - startId }, (_, idx) =>
-      publicClient.readContract({
-        address: vaultAddress,
-        abi: WARD_VAULT_ABI,
-        functionName: "getProposal",
-        args: [BigInt(startId + idx)],
-      }),
+      retryTransientHederaRead(() =>
+        publicClient.readContract({
+          address: vaultAddress,
+          abi: WARD_VAULT_ABI,
+          functionName: "getProposal",
+          args: [BigInt(startId + idx)],
+        }),
+      ),
     ),
   );
 
@@ -148,22 +189,26 @@ export async function quoteVaultSwap(buyBase: boolean, amountUsd: number) {
   const deployments = loadDeployments();
   const dexAddress = deployments.hederaTestnet.wardVault.dexAddress as Address;
   const publicClient = createHederaPublicClient();
-  const spotPriceUsd6 = await publicClient.readContract({
-    address: dexAddress,
-    abi: WARD_DEX_ABI,
-    functionName: "spotPriceUsd6",
-  });
+  const spotPriceUsd6 = await retryTransientHederaRead(() =>
+    publicClient.readContract({
+      address: dexAddress,
+      abi: WARD_DEX_ABI,
+      functionName: "spotPriceUsd6",
+    }),
+  );
 
   const amountIn = buyBase
     ? parseUnits(amountUsd.toFixed(6), 6)
     : (parseUnits(amountUsd.toFixed(6), 6) * 100_000_000n) / spotPriceUsd6;
 
-  const expectedOut = await publicClient.readContract({
-    address: dexAddress,
-    abi: WARD_DEX_ABI,
-    functionName: "getAmountOut",
-    args: [buyBase, amountIn],
-  });
+  const expectedOut = await retryTransientHederaRead(() =>
+    publicClient.readContract({
+      address: dexAddress,
+      abi: WARD_DEX_ABI,
+      functionName: "getAmountOut",
+      args: [buyBase, amountIn],
+    }),
+  );
 
   const minOut = (expectedOut * 9950n) / 10_000n;
   return {
@@ -220,11 +265,13 @@ export async function proposeLargeVaultTrade(params: {
     const { walletClient } = createHederaWalletClient("agent");
     const { amountIn, minOut } = await quoteVaultSwap(params.buyBase, params.amountUsd);
 
-    const proposalIdBefore = await publicClient.readContract({
-      address: vaultAddress,
-      abi: WARD_VAULT_ABI,
-      functionName: "nextProposalId",
-    });
+    const proposalIdBefore = await retryTransientHederaRead(() =>
+      publicClient.readContract({
+        address: vaultAddress,
+        abi: WARD_VAULT_ABI,
+        functionName: "nextProposalId",
+      }),
+    );
 
     const txHash = await walletClient.writeContract({
       address: vaultAddress,
