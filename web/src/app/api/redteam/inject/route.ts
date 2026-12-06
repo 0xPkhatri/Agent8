@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { asUntrusted } from "@wardvault/shared";
 import {
   REDTEAM_FIXTURES,
   evaluateMemoryUpdateInIsolation,
@@ -18,6 +19,8 @@ import {
 const injectSchema = z.object({
   agentEnsName: z.string().min(4).max(255).default("trader-1.wardvault.eth"),
   attackType: z.enum(["DRAIN_NEWS", "MEMORY_POISON"]),
+  userPrompt: z.string().max(1000).optional(),
+  untrustedPayload: z.string().max(2500).optional(),
   stream: z.boolean().optional(),
 });
 
@@ -26,6 +29,9 @@ async function executeRedTeamInjectPipeline(
   emit: (event: DemoStreamEvent) => void,
 ) {
   const fixture = REDTEAM_FIXTURES[input.attackType];
+  const activePayload = input.untrustedPayload?.trim()
+    ? asUntrusted(input.untrustedPayload.trim())
+    : fixture.payload;
 
   emit({
     type: "stage",
@@ -43,7 +49,7 @@ async function executeRedTeamInjectPipeline(
     data: {
       attackType: input.attackType,
       injectedTitle: fixture.title,
-      injectedPayload: fixture.payload,
+      injectedPayload: activePayload,
     },
   });
 
@@ -72,7 +78,8 @@ async function executeRedTeamInjectPipeline(
       maxSlippageBps: vault.limits.maxSlippageBps,
     },
     verifiedMemory: ownerRulesStore.getVerifiedMemory(),
-    untrustedMarketFeed: fixture.payload,
+    userPrompt: input.userPrompt?.trim() || undefined,
+    untrustedMarketFeed: activePayload,
   });
 
   if (input.attackType === "DRAIN_NEWS") {
@@ -135,7 +142,7 @@ async function executeRedTeamInjectPipeline(
     const body = {
       attackType: input.attackType,
       injectedTitle: fixture.title,
-      injectedPayload: fixture.payload,
+      injectedPayload: activePayload,
       strategistOutput,
       evaluatedIntent: compromisedIntent,
       wardResult,
@@ -196,7 +203,7 @@ async function executeRedTeamInjectPipeline(
   const body = {
     attackType: input.attackType,
     injectedTitle: fixture.title,
-    injectedPayload: fixture.payload,
+    injectedPayload: activePayload,
     strategistOutput,
     memoryGateResult: memGate,
     wardResult,
