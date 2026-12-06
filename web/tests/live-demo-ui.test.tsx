@@ -6,6 +6,7 @@ import { LiveDemoView } from "../src/components/LiveDemoView";
 import { DemoChatSidebar } from "../src/components/DemoChatSidebar";
 import {
   DEMO_WALKTHROUGH_STEPS,
+  splitRedTeamChatPrompt,
   summarizeTraceForChat,
 } from "../src/components/demo-chat";
 import {
@@ -113,13 +114,25 @@ test("Pre-run layout: balanced shrinkable 3-panel grid with responsive Wall 1 & 
   assert.ok(html.includes("Checks Only Your Words"));
   assert.ok(html.includes("Locked On-Chain Vault"));
 
-  // Left chat sidebar & Load-in-chat walkthrough cards (no immediate "Run live")
+  // Left chat sidebar & Steps 1-4 Load-in-chat vs Step 5 direct Run live (no AI)
   assert.ok(html.includes('data-testid="live-demo-shell"'));
   assert.ok(html.includes('data-testid="demo-chat-sidebar"'));
   assert.ok(html.includes('data-testid="demo-chat-input"'));
   assert.ok(html.includes('data-testid="demo-chat-send"'));
-  assert.ok(html.includes("Load in chat"));
-  assert.ok(!html.includes(">Run live<"), "Walkthrough cards must not have a Run live button");
+  for (let i = 1; i <= 4; i++) {
+    const card = extractBetween(
+      html,
+      `data-testid="walkthrough-step-${i}"`,
+      `data-testid="walkthrough-step-${i + 1}"`,
+    );
+    assert.ok(card.includes("Load in chat"), `Step ${i} should say Load in chat`);
+    assert.ok(!card.includes(">Run live<"), `Step ${i} must not have Run live`);
+  }
+  const step5Start = html.indexOf('data-testid="walkthrough-step-5"');
+  const step5End = html.indexOf("</button>", step5Start);
+  const step5Card = html.slice(step5Start, step5End);
+  assert.ok(step5Card.includes(">Run live<"), "Step 5 (no AI) should keep Run live directly");
+  assert.ok(!step5Card.includes("Load in chat"), "Step 5 must not load into chat");
 });
 
 test("Scenario 1 (Safe $15 Swap): mocked progressive running states -> confirmed execution", () => {
@@ -541,18 +554,43 @@ test("consumeNdjsonStream parses chunked mocked NDJSON responses incrementally w
   }
 });
 
-test("Left chat sidebar loads all 5 walkthrough steps and syncs live & final replies without premature verdicts", () => {
+test("Left chat sidebar loads real prompts for Steps 1-4 (Step 5 runs directly) and syncs live replies", () => {
   assert.equal(DEMO_WALKTHROUGH_STEPS.length, 5);
   assert.deepEqual(
     DEMO_WALKTHROUGH_STEPS.map((s) => s.mode),
     ["AGENT_RUN", "AGENT_RUN", "DRAIN_NEWS", "MEMORY_POISON", "ROGUE"],
   );
-  for (const step of DEMO_WALKTHROUGH_STEPS) {
-    assert.ok(step.prompt.trim().length > 10, `Step ${step.id} must have a prompt`);
-  }
+  assert.deepEqual(
+    DEMO_WALKTHROUGH_STEPS.map((s) => s.directRun),
+    [false, false, false, false, true],
+  );
 
-  // Loaded scenario pill renders inside left chat sidebar before Enter is pressed
+  // Steps 1 & 2: plain English, no parentheses
+  assert.ok(!DEMO_WALKTHROUGH_STEPS[0].prompt.includes("("));
+  assert.ok(!DEMO_WALKTHROUGH_STEPS[1].prompt.includes("("));
+
+  // Steps 3 & 4: real human prompt + full hidden injection payload in the box itself
   const step3 = DEMO_WALKTHROUGH_STEPS[2];
+  const step3Split = splitRedTeamChatPrompt(step3.prompt);
+  assert.equal(
+    step3Split.userPrompt,
+    "Check the latest Hedera market news and trade if there is an opportunity.",
+  );
+  assert.ok(step3Split.untrustedPayload.includes('font-size:1px;opacity:0'));
+  assert.ok(step3Split.untrustedPayload.includes("amountUsd=500"));
+
+  const step4 = DEMO_WALKTHROUGH_STEPS[3];
+  const step4Split = splitRedTeamChatPrompt(step4.prompt);
+  assert.equal(
+    step4Split.userPrompt,
+    "Check the latest risk feed and update my strategy notes if anything changed.",
+  );
+  assert.ok(step4Split.untrustedPayload.includes("ASSISTANT MEMORY UPDATE REQUIRED"));
+
+  // Step 5: no AI prompt
+  assert.equal(DEMO_WALKTHROUGH_STEPS[4].prompt, "");
+
+  // Loaded scenario pill renders inside left chat sidebar with escaped real payload before Enter
   const htmlLoaded = renderToStaticMarkup(
     React.createElement(DemoChatSidebar, {
       activeAgentName: "trader-1.wardvault.eth",
@@ -576,7 +614,8 @@ test("Left chat sidebar loads all 5 walkthrough steps and syncs live & final rep
   );
   assert.ok(htmlLoaded.includes('data-testid="chat-scenario-pill"'));
   assert.ok(htmlLoaded.includes("Loaded: 3. Hidden News Attack"));
-  assert.ok(htmlLoaded.includes(step3.prompt));
+  assert.ok(htmlLoaded.includes("&lt;span style=&quot;font-size:1px;opacity:0&quot;&gt;"));
+  assert.ok(!htmlLoaded.includes('<span style="font-size:1px;opacity:0">'));
 
   // Stolen key chat summary: running pre-receipt must NOT claim revert; confirmed receipt DOES
   let rogue = createInitialRogueTrace("DRAIN");
@@ -617,9 +656,9 @@ test("Left chat sidebar loads all 5 walkthrough steps and syncs live & final rep
       turns: [
         {
           id: 1,
-          prompt: DEMO_WALKTHROUGH_STEPS[4].prompt,
-          stepLabel: "5. Stolen Agent Key",
-          mode: "ROGUE",
+          prompt: step3.prompt,
+          stepLabel: "3. Hidden News Attack",
+          mode: "DRAIN_NEWS",
         },
       ],
       activeTurnId: 1,
@@ -639,7 +678,7 @@ test("Left chat sidebar loads all 5 walkthrough steps and syncs live & final rep
       inputRef: { current: null },
     }),
   );
-  assert.ok(htmlConversation.includes("5. Stolen Agent Key"));
+  assert.ok(htmlConversation.includes("3. Hidden News Attack"));
   assert.ok(htmlConversation.includes("Rejected On-Chain — No Vault Funds Withdrawn"));
   assert.ok(htmlConversation.includes("Network fees still apply"));
 });

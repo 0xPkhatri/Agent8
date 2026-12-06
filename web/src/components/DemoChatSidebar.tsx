@@ -61,6 +61,7 @@ export function DemoChatSidebar({
 }: DemoChatSidebarProps) {
   const isRunning = Boolean(busyStage);
   const canSend = draftPrompt.trim().length > 0;
+  const textareaRows = draftPrompt.includes("\n") || draftPrompt.length > 90 ? 6 : 2;
 
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey) {
@@ -110,11 +111,11 @@ export function DemoChatSidebar({
                 Ready for Live Demo
               </div>
               <p className="mt-1.5">
-                Click any of the <strong className="text-[#f4f5f7]">5 walkthrough steps</strong> on
-                the right to load its prompt below, or type your own trade instruction directly.
+                Click <strong className="text-[#f4f5f7]">Steps 1–4</strong> on the right to load the
+                real prompt &amp; feed below, or type your own trade instruction directly.
               </p>
               <p className="mt-1.5 text-[11.5px] text-[#6e7585]">
-                Press <kbd className="border border-[#262a35] bg-[#14161b] px-1.5 py-0.5 font-telemetry text-[10px] text-[#f4f5f7]">Enter</kbd> to send and watch Steps A → B → C update live.
+                Press <kbd className="border border-[#262a35] bg-[#14161b] px-1.5 py-0.5 font-telemetry text-[10px] text-[#f4f5f7]">Enter</kbd> to send and watch Steps A → B → C update live. Step 5 runs directly from its card (no AI).
               </p>
             </div>
           </div>
@@ -152,7 +153,7 @@ export function DemoChatSidebar({
                       </span>
                     )}
                   </div>
-                  <p className="mt-1 text-[12.5px] leading-relaxed text-[#f4f5f7] break-words [overflow-wrap:anywhere]">
+                  <p className="mt-1 max-h-40 overflow-y-auto whitespace-pre-wrap text-[12px] leading-relaxed text-[#f4f5f7] break-words [overflow-wrap:anywhere]">
                     {turn.prompt}
                   </p>
                 </div>
@@ -241,12 +242,12 @@ export function DemoChatSidebar({
           <textarea
             ref={inputRef}
             data-testid="demo-chat-input"
-            rows={2}
+            rows={textareaRows}
             value={draftPrompt}
             onChange={(e) => onChangeDraftPrompt(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Type a prompt or click a step on the right, then press Enter..."
-            className="min-w-0 flex-1 resize-none bg-transparent px-1.5 py-1 text-[13px] leading-snug text-[#f4f5f7] placeholder:text-[#6e7585] focus:outline-none"
+            placeholder="Type a prompt or click Steps 1–4 on the right, then press Enter..."
+            className="min-w-0 max-h-44 flex-1 resize-none overflow-y-auto bg-transparent px-1.5 py-1 text-[12.5px] leading-snug text-[#f4f5f7] placeholder:text-[#6e7585] focus:outline-none"
           />
 
           <div className="flex flex-col gap-1.5 shrink-0">

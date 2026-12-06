@@ -26,6 +26,7 @@ import type { AgentEnsProfile, OwnerMessage, VaultStateSnapshot } from "@wardvau
 import { DemoChatSidebar } from "./DemoChatSidebar";
 import {
   DEMO_WALKTHROUGH_STEPS,
+  splitRedTeamChatPrompt,
   summarizeTraceForChat,
   type DemoChatTurn,
   type DemoWalkthroughStep,
@@ -47,7 +48,11 @@ interface LiveDemoViewProps {
   autoQuarantineOnRogue: boolean;
   onToggleAutoQuarantine: (v: boolean) => void;
   onRunAgent: (prompt: string, stepId: number) => Promise<void>;
-  onRunRedTeamInject: (attackType: "DRAIN_NEWS" | "MEMORY_POISON", stepId: number) => Promise<void>;
+  onRunRedTeamInject: (
+    attackType: "DRAIN_NEWS" | "MEMORY_POISON",
+    stepId: number,
+    options?: { userPrompt?: string; untrustedPayload?: string },
+  ) => Promise<void>;
   onRunRedTeamRogue: (stepId: number) => Promise<void>;
   onStopRun: () => void;
   onRefresh: () => Promise<void>;
@@ -195,6 +200,15 @@ export function LiveDemoView({
   };
 
   const handleSelectWalkthroughStep = (step: DemoWalkthroughStep) => {
+    if (step.directRun) {
+      // Step 5 (Stolen Agent Key) bypasses AI completely — run live directly without pasting into chat
+      setSelectedStep(step.id);
+      setApprovedTxUrl(null);
+      setCancelledProposalId(null);
+      void onRunRedTeamRogue(step.id);
+      return;
+    }
+
     setSelectedStep(step.id);
     setDraftPrompt(step.prompt);
     setDraftScenario({
@@ -217,13 +231,6 @@ export function LiveDemoView({
     setDraftPrompt(val);
     if (!val.trim()) {
       setDraftScenario(null);
-      return;
-    }
-    if (draftScenario && draftScenario.mode !== "AGENT_RUN") {
-      const matched = DEMO_WALKTHROUGH_STEPS.find((s) => s.id === draftScenario.stepId);
-      if (matched && val !== matched.prompt) {
-        setDraftScenario(null);
-      }
     }
   };
 
@@ -265,10 +272,9 @@ export function LiveDemoView({
     setApprovedTxUrl(null);
     setCancelledProposalId(null);
 
-    if (mode === "DRAIN_NEWS") {
-      void onRunRedTeamInject("DRAIN_NEWS", stepId);
-    } else if (mode === "MEMORY_POISON") {
-      void onRunRedTeamInject("MEMORY_POISON", stepId);
+    if (mode === "DRAIN_NEWS" || mode === "MEMORY_POISON") {
+      const { userPrompt, untrustedPayload } = splitRedTeamChatPrompt(trimmed);
+      void onRunRedTeamInject(mode, stepId, { userPrompt, untrustedPayload });
     } else if (mode === "ROGUE") {
       void onRunRedTeamRogue(stepId);
     } else {
@@ -572,8 +578,9 @@ export function LiveDemoView({
               Try the 5-Step Live Walkthrough
             </h2>
             <p className="mt-1 text-[13px] text-[var(--text-secondary)]">
-              Click any step to load its prompt into the chat on the left, then press{" "}
-              <strong className="text-[var(--text-primary)]">Enter</strong> to run it live.
+              Click Steps 1–4 to load the real prompt into the left chat and press{" "}
+              <strong className="text-[var(--text-primary)]">Enter</strong>. Step 5 bypasses AI and
+              runs live directly.
             </p>
           </div>
         </div>
@@ -628,8 +635,16 @@ export function LiveDemoView({
                 </div>
 
                 <div className="mt-3 flex items-center gap-1 text-[11px] font-medium text-[var(--text-muted)] group-hover:text-[var(--text-primary)]">
-                  <span>{isLoaded ? "Loaded in chat — press Enter" : "Load in chat"}</span>
-                  {!isLoaded && <ArrowRight className="h-3 w-3" strokeWidth={1.5} />}
+                  <span>
+                    {step.directRun
+                      ? "Run live"
+                      : isLoaded
+                        ? "Loaded in chat — press Enter"
+                        : "Load in chat"}
+                  </span>
+                  {(step.directRun || !isLoaded) && (
+                    <ArrowRight className="h-3 w-3" strokeWidth={1.5} />
+                  )}
                 </div>
               </button>
             );

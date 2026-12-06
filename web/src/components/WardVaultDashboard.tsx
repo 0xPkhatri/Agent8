@@ -270,6 +270,7 @@ export function WardVaultDashboard() {
   const handleRedTeamInject = async (
     attackType: "DRAIN_NEWS" | "MEMORY_POISON",
     stepId: number,
+    options?: { userPrompt?: string; untrustedPayload?: string },
   ) => {
     await startStreamRun({
       stepId,
@@ -279,7 +280,12 @@ export function WardVaultDashboard() {
           : "Step A: Injecting fake limit override into untrusted feed...",
       initialTrace: createInitialInjectTrace(attackType),
       url: "/api/redteam/inject",
-      body: { agentEnsName: activeAgentName, attackType },
+      body: {
+        agentEnsName: activeAgentName,
+        attackType,
+        userPrompt: options?.userPrompt,
+        untrustedPayload: options?.untrustedPayload,
+      },
       onCompletedEvent: () => {
         notify("Blocked at Wall 1 — your funds were never touched.");
       },
