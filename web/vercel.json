@@ -1,4 +1,5 @@
 {
+  "installCommand": "cd .. && pnpm --filter @wardvault/shared install --frozen-lockfile && cd web && pnpm install --frozen-lockfile",
   "functions": {
     "src/app/api/**/route.ts": {
       "maxDuration": 60
