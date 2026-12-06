@@ -184,7 +184,7 @@ export function DemoChatSidebar({
       data-testid="demo-chat-sidebar"
       aria-label="WardVault Agent Chat"
       style={sidebarStyle}
-      className="relative flex w-full flex-col border-b border-[#262a35] bg-[#14161b] text-[#f4f5f7] lg:h-full lg:min-h-0 lg:w-[min(var(--chat-sidebar-width),42vw)] lg:shrink-0 lg:border-b-0 lg:border-r"
+      className="chat-dark-surface relative flex w-full flex-col border-b border-[#262a35] bg-[#14161b] text-[#f4f5f7] lg:h-full lg:min-h-0 lg:w-[min(var(--chat-sidebar-width),42vw)] lg:shrink-0 lg:border-b-0 lg:border-r"
     >
       {/* Top Rail Header */}
       <div className="flex items-center justify-between gap-2 border-b border-[#262a35] px-4 py-3">
@@ -518,7 +518,7 @@ export function DemoChatSidebar({
             onChange={(e) => onChangeDraftPrompt(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder="Type a prompt or click Steps 1–4 on the right, then press Enter..."
-            className="chat-scroll block min-h-[44px] max-h-[220px] w-full resize-none bg-transparent px-3 pt-2.5 pb-1.5 text-[13px] leading-relaxed text-[#f4f5f7] placeholder:text-[#6e7585] focus:outline-none"
+            className="chat-scroll block min-h-[44px] max-h-[220px] w-full resize-none bg-transparent px-3 pt-2.5 pb-1.5 text-[13px] leading-relaxed text-[#f4f5f7] placeholder:text-[#6e7585] selection:bg-[#f59e0b] selection:text-[#111113] focus:outline-none"
           />
 
           <div className="flex items-center justify-between gap-2 border-t border-[#20242e] px-2.5 py-2">

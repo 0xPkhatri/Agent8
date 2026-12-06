@@ -206,7 +206,18 @@ body {
   }
 }
 
-/* Subtle dark scrollbar for the matte charcoal Command Chat rail */
+/* Subtle dark scrollbar + high-contrast text selection for the matte charcoal Command Chat rail */
+.chat-dark-surface {
+  color-scheme: dark;
+}
+
+.chat-dark-surface ::selection,
+.chat-dark-surface textarea::selection,
+.chat-dark-surface input::selection {
+  background-color: #f59e0b;
+  color: #111113;
+}
+
 .chat-scroll {
   scrollbar-width: thin;
   scrollbar-color: #363c4a transparent;
