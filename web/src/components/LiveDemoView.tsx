@@ -394,7 +394,7 @@ export function LiveDemoView({
       />
 
       <div className="min-w-0 flex-1">
-        <div className="mx-auto max-w-[1160px] px-5 py-7 sm:px-8 space-y-8">
+        <div className="mx-auto max-w-[1280px] px-5 py-7 sm:px-8 space-y-8">
       {/* ==================== 1. CALM EDITORIAL HERO ==================== */}
       <section className="flex flex-col gap-6 border-b border-[var(--border-subtle)] pb-7 md:flex-row md:items-end md:justify-between">
         <div className="max-w-2xl">

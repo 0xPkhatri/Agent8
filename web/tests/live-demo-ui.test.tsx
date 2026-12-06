@@ -681,4 +681,20 @@ test("Left chat sidebar loads real prompts for Steps 1-4 (Step 5 runs directly) 
   assert.ok(htmlConversation.includes("3. Hidden News Attack"));
   assert.ok(htmlConversation.includes("Rejected On-Chain — No Vault Funds Withdrawn"));
   assert.ok(htmlConversation.includes("Network fees still apply"));
+
+  // Resizable sidebar handle, auto-expanding composer cap, and non-scrolling full-text user bubbles
+  assert.ok(htmlConversation.includes('data-testid="demo-chat-resize-handle"'));
+  assert.ok(htmlConversation.includes("--chat-sidebar-width:400px"));
+  assert.ok(htmlConversation.includes("min-h-[44px] max-h-[220px]"));
+
+  const promptParagraphStart = htmlConversation.indexOf('data-testid="chat-user-prompt-text"');
+  assert.notEqual(promptParagraphStart, -1);
+  const promptParagraphTag = htmlConversation.slice(
+    promptParagraphStart,
+    htmlConversation.indexOf(">", promptParagraphStart),
+  );
+  assert.ok(
+    !promptParagraphTag.includes("overflow-y-auto") && !promptParagraphTag.includes("max-h-"),
+    "User chat bubble should display full prompt text without an inner scrollbar",
+  );
 });
