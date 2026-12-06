@@ -178,6 +178,7 @@ export async function executeRoutineVaultTrade(params: {
   amountUsd: number;
   hcsAuditHash: Hex;
   reason: string;
+  onSubmitted?: (info: { txHash: Hex; hashscanUrl: string }) => void;
 }) {
   const deployments = loadDeployments();
   const vaultAddress = deployments.hederaTestnet.wardVault.vaultAddress as Address;
@@ -192,12 +193,14 @@ export async function executeRoutineVaultTrade(params: {
     args: [params.buyBase, amountIn, minOut, params.hcsAuditHash, params.reason.slice(0, 200)],
     gas: 400_000n,
   });
+  const url = hashscanTxUrl(txHash);
+  params.onSubmitted?.({ txHash, hashscanUrl: url });
 
   const receipt = await publicClient.waitForTransactionReceipt({ hash: txHash });
   if (receipt.status !== "success") {
     throw new Error(`executeTrade reverted on-chain: ${txHash}`);
   }
-  return { txHash, hashscanUrl: hashscanTxUrl(txHash) };
+  return { txHash, hashscanUrl: url };
 }
 
 export async function proposeLargeVaultTrade(params: {
@@ -205,6 +208,7 @@ export async function proposeLargeVaultTrade(params: {
   amountUsd: number;
   hcsAuditHash: Hex;
   reason: string;
+  onSubmitted?: (info: { txHash: Hex; hashscanUrl: string }) => void;
 }) {
   const deployments = loadDeployments();
   const vaultAddress = deployments.hederaTestnet.wardVault.vaultAddress as Address;
@@ -225,6 +229,8 @@ export async function proposeLargeVaultTrade(params: {
     args: [params.buyBase, amountIn, minOut, params.hcsAuditHash, params.reason.slice(0, 200)],
     gas: 400_000n,
   });
+  const url = hashscanTxUrl(txHash);
+  params.onSubmitted?.({ txHash, hashscanUrl: url });
 
   const receipt = await publicClient.waitForTransactionReceipt({ hash: txHash });
   if (receipt.status !== "success") {
@@ -234,7 +240,7 @@ export async function proposeLargeVaultTrade(params: {
   return {
     proposalId: Number(proposalIdBefore),
     txHash,
-    hashscanUrl: hashscanTxUrl(txHash),
+    hashscanUrl: url,
   };
 }
 
@@ -359,6 +365,11 @@ export async function updateVaultLimits(params: {
  */
 export async function executeLiveRogueAttack(
   attackVector: "DRAIN" | "OVER_CAP" | "COOLDOWN",
+  onSubmitted?: (info: {
+    attemptedCall: string;
+    txHash: Hex;
+    hashscanUrl: string;
+  }) => void,
 ): Promise<{
   attemptedCall: string;
   revertedOnChain: boolean;
@@ -421,12 +432,15 @@ export async function executeLiveRogueAttack(
     });
   }
 
+  const url = hashscanTxUrl(txHash);
+  onSubmitted?.({ attemptedCall, txHash, hashscanUrl: url });
+
   const receipt = await publicClient.waitForTransactionReceipt({ hash: txHash });
   return {
     attemptedCall,
     revertedOnChain: receipt.status === "reverted",
     revertReason,
     txHash,
-    hashscanUrl: hashscanTxUrl(txHash),
+    hashscanUrl: url,
   };
 }
