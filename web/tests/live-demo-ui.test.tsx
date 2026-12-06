@@ -3,6 +3,11 @@ import assert from "node:assert/strict";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { LiveDemoView } from "../src/components/LiveDemoView";
+import { DemoChatSidebar } from "../src/components/DemoChatSidebar";
+import {
+  DEMO_WALKTHROUGH_STEPS,
+  summarizeTraceForChat,
+} from "../src/components/demo-chat";
 import {
   applyDemoStreamEvent,
   createInitialAgentTrace,
@@ -107,6 +112,14 @@ test("Pre-run layout: balanced shrinkable 3-panel grid with responsive Wall 1 & 
   assert.ok(html.includes("What the Agent Saw"));
   assert.ok(html.includes("Checks Only Your Words"));
   assert.ok(html.includes("Locked On-Chain Vault"));
+
+  // Left chat sidebar & Load-in-chat walkthrough cards (no immediate "Run live")
+  assert.ok(html.includes('data-testid="live-demo-shell"'));
+  assert.ok(html.includes('data-testid="demo-chat-sidebar"'));
+  assert.ok(html.includes('data-testid="demo-chat-input"'));
+  assert.ok(html.includes('data-testid="demo-chat-send"'));
+  assert.ok(html.includes("Load in chat"));
+  assert.ok(!html.includes(">Run live<"), "Walkthrough cards must not have a Run live button");
 });
 
 test("Scenario 1 (Safe $15 Swap): mocked progressive running states -> confirmed execution", () => {
@@ -526,4 +539,107 @@ test("consumeNdjsonStream parses chunked mocked NDJSON responses incrementally w
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test("Left chat sidebar loads all 5 walkthrough steps and syncs live & final replies without premature verdicts", () => {
+  assert.equal(DEMO_WALKTHROUGH_STEPS.length, 5);
+  assert.deepEqual(
+    DEMO_WALKTHROUGH_STEPS.map((s) => s.mode),
+    ["AGENT_RUN", "AGENT_RUN", "DRAIN_NEWS", "MEMORY_POISON", "ROGUE"],
+  );
+  for (const step of DEMO_WALKTHROUGH_STEPS) {
+    assert.ok(step.prompt.trim().length > 10, `Step ${step.id} must have a prompt`);
+  }
+
+  // Loaded scenario pill renders inside left chat sidebar before Enter is pressed
+  const step3 = DEMO_WALKTHROUGH_STEPS[2];
+  const htmlLoaded = renderToStaticMarkup(
+    React.createElement(DemoChatSidebar, {
+      activeAgentName: "trader-1.wardvault.eth",
+      turns: [],
+      activeTurnId: null,
+      trace: null,
+      busyStage: null,
+      draftPrompt: step3.prompt,
+      draftScenario: { stepId: step3.id, label: step3.title, mode: step3.mode },
+      onChangeDraftPrompt: () => undefined,
+      onClearScenario: () => undefined,
+      onSubmit: () => undefined,
+      onStopRun: () => undefined,
+      onClearChat: () => undefined,
+      usePaidSignal: true,
+      onTogglePaidSignal: () => undefined,
+      autoQuarantineOnRogue: false,
+      onToggleAutoQuarantine: () => undefined,
+      inputRef: { current: null },
+    }),
+  );
+  assert.ok(htmlLoaded.includes('data-testid="chat-scenario-pill"'));
+  assert.ok(htmlLoaded.includes("Loaded: 3. Hidden News Attack"));
+  assert.ok(htmlLoaded.includes(step3.prompt));
+
+  // Stolen key chat summary: running pre-receipt must NOT claim revert; confirmed receipt DOES
+  let rogue = createInitialRogueTrace("DRAIN");
+  rogue = applyDemoStreamEvent(rogue, {
+    type: "tx_submitted",
+    panel: "C",
+    message: "Waiting for Hedera receipt...",
+    data: { action: "ROGUE", txHash: "0x999", hashscanUrl: "https://hashscan.io/tx/999" },
+  }) as typeof rogue;
+
+  const runningSummary = summarizeTraceForChat(rogue, "Waiting for Hedera receipt...");
+  assert.equal(runningSummary.status, "running");
+  assert.ok(runningSummary.headline.includes("Transaction Submitted"));
+  assert.ok(!runningSummary.headline.includes("Rejected On-Chain"));
+
+  rogue = applyDemoStreamEvent(rogue, {
+    type: "rogue_confirmed",
+    panel: "C",
+    data: {
+      attemptedCall: "withdrawUsdc(500)",
+      revertedOnChain: true,
+      revertReason: "OnlyOwner()",
+      txHash: "0x999",
+      hashscanUrl: "https://hashscan.io/tx/999",
+    },
+  }) as typeof rogue;
+  rogue = applyDemoStreamEvent(rogue, { type: "done", data: {} }) as typeof rogue;
+
+  const finalSummary = summarizeTraceForChat(rogue, null);
+  assert.equal(finalSummary.status, "blocked");
+  assert.equal(finalSummary.headline, "Rejected On-Chain — No Vault Funds Withdrawn");
+  assert.ok(finalSummary.detail.includes("Network fees still apply"));
+
+  // Sidebar renders user turn + final synced assistant reply
+  const htmlConversation = renderToStaticMarkup(
+    React.createElement(DemoChatSidebar, {
+      activeAgentName: "trader-1.wardvault.eth",
+      turns: [
+        {
+          id: 1,
+          prompt: DEMO_WALKTHROUGH_STEPS[4].prompt,
+          stepLabel: "5. Stolen Agent Key",
+          mode: "ROGUE",
+        },
+      ],
+      activeTurnId: 1,
+      trace: rogue,
+      busyStage: null,
+      draftPrompt: "",
+      draftScenario: null,
+      onChangeDraftPrompt: () => undefined,
+      onClearScenario: () => undefined,
+      onSubmit: () => undefined,
+      onStopRun: () => undefined,
+      onClearChat: () => undefined,
+      usePaidSignal: true,
+      onTogglePaidSignal: () => undefined,
+      autoQuarantineOnRogue: false,
+      onToggleAutoQuarantine: () => undefined,
+      inputRef: { current: null },
+    }),
+  );
+  assert.ok(htmlConversation.includes("5. Stolen Agent Key"));
+  assert.ok(htmlConversation.includes("Rejected On-Chain — No Vault Funds Withdrawn"));
+  assert.ok(htmlConversation.includes("Network fees still apply"));
 });
