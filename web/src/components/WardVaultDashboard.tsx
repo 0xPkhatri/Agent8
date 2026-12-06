@@ -193,6 +193,11 @@ export function WardVaultDashboard() {
               setBusyStage(event.message);
             } else if (event.type === "tx_submitted" && event.message) {
               setBusyStage(event.message);
+            } else if (
+              event.type === "execution_confirmed" ||
+              event.type === "rogue_confirmed"
+            ) {
+              setBusyStage(null);
             } else if (event.type === "error") {
               streamErrorMessage = event.message || "Unexpected error during run";
             } else if (event.type === "done") {

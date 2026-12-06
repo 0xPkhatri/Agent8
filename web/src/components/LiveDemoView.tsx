@@ -119,8 +119,8 @@ export function LiveDemoView({
   const [savingRule, setSavingRule] = useState(false);
   const [togglingPause, setTogglingPause] = useState(false);
   const [busyProposalId, setBusyProposalId] = useState<number | null>(null);
-  const [approvedTxUrl, setApprovedTxUrl] = useState<string | null>(null);
-  const [cancelledProposalId, setCancelledProposalId] = useState<number | null>(null);
+  const [approvedProposals, setApprovedProposals] = useState<Record<number, string>>({});
+  const [cancelledProposals, setCancelledProposals] = useState<Record<number, boolean>>({});
 
   const primaryRule =
     ownerRules[0]?.text ||
@@ -176,7 +176,6 @@ export function LiveDemoView({
     decision: "APPROVE" | "CANCEL",
   ) => {
     setBusyProposalId(proposalId);
-    setApprovedTxUrl(null);
     try {
       const res = await fetch("/api/vault/approve", {
         method: "POST",
@@ -185,8 +184,12 @@ export function LiveDemoView({
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Proposal action failed");
-      if (decision === "APPROVE" && json.hashscanUrl) setApprovedTxUrl(json.hashscanUrl);
-      if (decision === "CANCEL") setCancelledProposalId(proposalId);
+      if (decision === "APPROVE" && json.hashscanUrl) {
+        setApprovedProposals((prev) => ({ ...prev, [proposalId]: json.hashscanUrl }));
+      }
+      if (decision === "CANCEL") {
+        setCancelledProposals((prev) => ({ ...prev, [proposalId]: true }));
+      }
       onNotify(
         decision === "APPROVE"
           ? `Approved! Trade #${proposalId} executed on Hedera.`
@@ -226,8 +229,6 @@ export function LiveDemoView({
       freezeActiveChatTurn();
       setActiveTurnId(null);
       setSelectedStep(step.id);
-      setApprovedTxUrl(null);
-      setCancelledProposalId(null);
       void onRunRedTeamRogue(step.id);
       return;
     }
@@ -301,8 +302,6 @@ export function LiveDemoView({
     setSelectedStep(stepId);
     setDraftPrompt("");
     setDraftScenario(null);
-    setApprovedTxUrl(null);
-    setCancelledProposalId(null);
 
     if (mode === "DRAIN_NEWS" || mode === "MEMORY_POISON") {
       const { userPrompt, untrustedPayload } = splitRedTeamChatPrompt(trimmed);
@@ -422,6 +421,10 @@ export function LiveDemoView({
         onTogglePaidSignal={onTogglePaidSignal}
         autoQuarantineOnRogue={autoQuarantineOnRogue}
         onToggleAutoQuarantine={onToggleAutoQuarantine}
+        busyProposalId={busyProposalId}
+        approvedProposals={approvedProposals}
+        cancelledProposals={cancelledProposals}
+        onProposalAction={handleProposalAction}
         inputRef={chatInputRef}
       />
 
@@ -1209,9 +1212,9 @@ export function LiveDemoView({
                             {trace.proposal?.amountUsd ?? "—"} swap) is confirmed on-chain in the
                             Owner approval queue. Only your Owner key can release it.
                           </p>
-                          {approvedTxUrl ? (
+                          {approvedProposals[trace.execution.proposalId] ? (
                             <a
-                              href={approvedTxUrl}
+                              href={approvedProposals[trace.execution.proposalId]}
                               target="_blank"
                               rel="noreferrer"
                               className="flex items-center justify-between border border-[var(--status-verified)] bg-[var(--status-verified-soft)] px-3 py-2 font-telemetry text-[11px] font-medium text-[var(--status-verified)]"
@@ -1219,7 +1222,7 @@ export function LiveDemoView({
                               <span>Approved &amp; Executed — View on HashScan</span>
                               <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} />
                             </a>
-                          ) : cancelledProposalId === trace.execution.proposalId ? (
+                          ) : cancelledProposals[trace.execution.proposalId] ? (
                             <div className="border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 font-telemetry text-[11px] text-[var(--text-secondary)]">
                               Proposal #{trace.execution.proposalId} cancelled — $0 moved.
                             </div>

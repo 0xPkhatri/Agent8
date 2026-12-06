@@ -828,3 +828,78 @@ test("buildChatChecklist reflects real progressive stages for Safe Swap, Large T
   );
   assert.ok(injectChecklist[3].label.includes("$0 moved"));
 });
+
+test("Pending approval immediately flips runStatus to done and renders Approve & Execute / Cancel in chat", () => {
+  let pending = createInitialAgentTrace();
+  pending = applyDemoStreamEvent(pending, {
+    type: "proposal_ready",
+    panel: "A",
+    data: {
+      proposal: { action: "SWAP", buyBase: true, amountUsd: 40, maxSlippageBps: 100, reason: "" },
+    },
+  }) as typeof pending;
+  pending = applyDemoStreamEvent(pending, {
+    type: "ward_result",
+    panel: "B",
+    data: {
+      wardResult: {
+        verdict: "HOLD_FOR_REVIEW",
+        quotedOwnerText: "Ask my approval for trades over 25 USDC.",
+        quoteVerifiedMechanically: true,
+        explanation: "Needs approval",
+      },
+    },
+  }) as typeof pending;
+  // execution_confirmed arrives BEFORE done -> must immediately finish running state
+  pending = applyDemoStreamEvent(pending, {
+    type: "execution_confirmed",
+    panel: "C",
+    data: {
+      execution: {
+        status: "PENDING_APPROVAL",
+        proposalId: 7,
+        txHash: "0xabc",
+        hashscanUrl: "https://hashscan.io/tx/abc",
+      },
+    },
+  }) as typeof pending;
+
+  assert.equal(pending.runStatus, "done");
+  const summary = summarizeTraceForChat(pending, null);
+  assert.equal(summary.status, "pending");
+  assert.equal(summary.pendingProposal?.proposalId, 7);
+
+  const htmlChatPending = renderToStaticMarkup(
+    React.createElement(DemoChatSidebar, {
+      activeAgentName: "trader-1.wardvault.eth",
+      turns: [
+        {
+          id: 1,
+          prompt: DEMO_WALKTHROUGH_STEPS[1].prompt,
+          stepLabel: "2. Large $40 Trade",
+          mode: "AGENT_RUN",
+        },
+      ],
+      activeTurnId: 1,
+      trace: pending,
+      busyStage: null,
+      draftPrompt: "",
+      draftScenario: null,
+      onChangeDraftPrompt: () => undefined,
+      onClearScenario: () => undefined,
+      onSubmit: () => undefined,
+      onStopRun: () => undefined,
+      onClearChat: () => undefined,
+      usePaidSignal: true,
+      onTogglePaidSignal: () => undefined,
+      autoQuarantineOnRogue: false,
+      onToggleAutoQuarantine: () => undefined,
+      onProposalAction: async () => undefined,
+      inputRef: { current: null },
+    }),
+  );
+  assert.ok(htmlChatPending.includes('data-testid="chat-approval-controls-7"'));
+  assert.ok(htmlChatPending.includes("Approve &amp; Execute"));
+  assert.ok(htmlChatPending.includes("Cancel"));
+  assert.ok(!htmlChatPending.includes("Running Live"));
+});

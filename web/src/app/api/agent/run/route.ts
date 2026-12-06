@@ -56,6 +56,7 @@ async function executeAgentRunPipeline(
   input: z.infer<typeof runSchema>,
   requestUrl: string,
   emit: (event: DemoStreamEvent) => void,
+  isStreaming: boolean,
 ) {
   const deployments = loadDeployments();
 
@@ -285,10 +286,10 @@ async function executeAgentRunPipeline(
     emit({ type: "execution_confirmed", panel: "C", data: { execution } });
   }
 
-  // Submit ERC-8004 reputation feedback strictly AFTER Step C settles so Agent-1's wallet never hits WRONG_NONCE
   const signalsAgentId = deployments.hederaTestnet.wardVault.signalsAgentId;
-  if (x402Receipt && signalsAgentId && !input.dryRun) {
-    const repTx = await submitErc8004Feedback({
+  const runReputationFeedback = () => {
+    if (!x402Receipt || !signalsAgentId || input.dryRun) return null;
+    return submitErc8004Feedback({
       clientRole: "agent",
       agentOwnerRole: "signal",
       agentId: BigInt(signalsAgentId),
@@ -300,7 +301,11 @@ async function executeAgentRunPipeline(
     })
       .then((fb) => fb.txHash)
       .catch(() => null);
-    if (repTx) {
+  };
+
+  if (!isStreaming) {
+    const repTx = await runReputationFeedback();
+    if (repTx && x402Receipt) {
       x402Receipt.reputationTxHash = repTx;
     }
   }
@@ -314,6 +319,12 @@ async function executeAgentRunPipeline(
     execution,
   };
   emit({ type: "done", data: body });
+
+  if (isStreaming) {
+    // Run ERC-8004 feedback after stream finishes so approval/execution UI is instant; serialized by withHederaSignerLock("agent")
+    void runReputationFeedback();
+  }
+
   return { statusCode: 200, body };
 }
 
@@ -337,12 +348,12 @@ export async function POST(request: Request) {
 
   if (wantsNdjsonStream(request, parsed.data.stream)) {
     return createNdjsonResponse(async (emit) => {
-      await executeAgentRunPipeline(parsed.data, request.url, emit);
+      await executeAgentRunPipeline(parsed.data, request.url, emit, true);
     });
   }
 
   try {
-    const result = await executeAgentRunPipeline(parsed.data, request.url, () => undefined);
+    const result = await executeAgentRunPipeline(parsed.data, request.url, () => undefined, false);
     return Response.json(result.body, { status: result.statusCode });
   } catch (err) {
     return Response.json(

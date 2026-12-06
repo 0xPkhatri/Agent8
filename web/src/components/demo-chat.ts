@@ -43,6 +43,11 @@ export interface DemoChatReply {
   status: "running" | "verified" | "pending" | "blocked" | "error" | "neutral";
   headline: string;
   detail: string;
+  pendingProposal?: {
+    proposalId: number;
+    amountUsd?: number;
+    hashscanUrl?: string;
+  };
 }
 
 export interface DemoChatTurn {
@@ -388,7 +393,15 @@ export function summarizeTraceForChat(
       return {
         status: "pending",
         headline: "Pending Your Approval",
-        detail: `Proposal #${trace.execution.proposalId ?? "—"} is queued on-chain. Click Approve & Execute in Step C.`,
+        detail: `Proposal #${trace.execution.proposalId ?? "—"} is confirmed on-chain. Approve or cancel below.`,
+        pendingProposal:
+          trace.execution.proposalId !== undefined
+            ? {
+                proposalId: trace.execution.proposalId,
+                amountUsd: trace.proposal?.amountUsd,
+                hashscanUrl: trace.execution.hashscanUrl,
+              }
+            : undefined,
       };
     }
     if (trace.execution?.status === "BLOCKED_AT_WALL_1") {

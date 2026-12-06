@@ -261,6 +261,7 @@ export function applyDemoStreamEvent(
       return {
         ...prev,
         execution,
+        runStatus: isError ? "error" : "done",
         activePanel: null,
         panelStatus: { ...prev.panelStatus, C: isError ? "error" : "done" },
         panelMessages: nextMessages,
@@ -277,6 +278,7 @@ export function applyDemoStreamEvent(
       return {
         ...prev,
         execution: { status: "BLOCKED_AT_WALL_1" },
+        runStatus: "done",
         activePanel: null,
         panelStatus: { ...prev.panelStatus, C: "done" },
         panelMessages: nextMessages,
@@ -297,6 +299,7 @@ export function applyDemoStreamEvent(
       hashscanUrl: (data.hashscanUrl as string) ?? prev.hashscanUrl,
       quarantine:
         (data.quarantine as RedTeamRogueTrace["quarantine"]) ?? prev.quarantine,
+      runStatus: revertedOnChain ? "done" : "error",
       activePanel: null,
       panelStatus: { ...prev.panelStatus, C: revertedOnChain ? "done" : "error" },
       panelMessages: nextMessages,

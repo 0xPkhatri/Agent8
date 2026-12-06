@@ -11,6 +11,8 @@ import {
 } from "react";
 import {
   ArrowRight,
+  ArrowUpRight,
+  Check,
   CheckCircle2,
   Circle,
   Clock,
@@ -57,6 +59,10 @@ interface DemoChatSidebarProps {
   onTogglePaidSignal: (v: boolean) => void;
   autoQuarantineOnRogue: boolean;
   onToggleAutoQuarantine: (v: boolean) => void;
+  busyProposalId?: number | null;
+  approvedProposals?: Record<number, string>;
+  cancelledProposals?: Record<number, boolean>;
+  onProposalAction?: (proposalId: number, decision: "APPROVE" | "CANCEL") => Promise<void>;
   inputRef: RefObject<HTMLTextAreaElement | null>;
 }
 
@@ -77,6 +83,10 @@ export function DemoChatSidebar({
   onTogglePaidSignal,
   autoQuarantineOnRogue,
   onToggleAutoQuarantine,
+  busyProposalId = null,
+  approvedProposals = {},
+  cancelledProposals = {},
+  onProposalAction,
   inputRef,
 }: DemoChatSidebarProps) {
   const [sidebarWidth, setSidebarWidth] = useState(DEFAULT_SIDEBAR_WIDTH);
@@ -97,11 +107,16 @@ export function DemoChatSidebar({
     el.style.overflowY = scrollH > MAX_INPUT_HEIGHT_PX ? "auto" : "hidden";
   }, [draftPrompt, sidebarWidth, inputRef]);
 
-  // Keep latest chat turn in view as messages arrive
+  const activePendingProposalId =
+    trace?.kind === "AGENT_RUN" && trace.execution?.status === "PENDING_APPROVAL"
+      ? trace.execution.proposalId ?? null
+      : null;
+
+  // Keep latest chat turn & inline approval buttons in view as messages arrive
   useEffect(() => {
     if (turns.length === 0) return;
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [turns.length]);
+  }, [turns.length, activePendingProposalId]);
 
   const clampSidebarWidth = (candidate: number) => {
     const viewportCap =
@@ -387,6 +402,65 @@ export function DemoChatSidebar({
                       <p className="mt-1 text-[12px] leading-relaxed text-[#a1a7b5] break-words [overflow-wrap:anywhere]">
                         {reply.detail}
                       </p>
+
+                      {reply.pendingProposal && onProposalAction && (
+                        <div
+                          data-testid={`chat-approval-controls-${reply.pendingProposal.proposalId}`}
+                          className="mt-2.5 space-y-2"
+                        >
+                          {approvedProposals[reply.pendingProposal.proposalId] ? (
+                            <a
+                              href={approvedProposals[reply.pendingProposal.proposalId]}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="flex items-center justify-between gap-2 border border-[#22c55e]/50 bg-[#22c55e]/10 px-2.5 py-2 font-telemetry text-[11px] font-medium text-[#22c55e] hover:bg-[#22c55e]/15"
+                            >
+                              <span>Approved &amp; Executed — View on HashScan</span>
+                              <ArrowUpRight className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
+                            </a>
+                          ) : cancelledProposals[reply.pendingProposal.proposalId] ? (
+                            <div className="border border-[#262a35] bg-[#14161b] px-2.5 py-1.5 font-telemetry text-[11px] text-[#a1a7b5]">
+                              Proposal #{reply.pendingProposal.proposalId} cancelled — $0 moved.
+                            </div>
+                          ) : (
+                            <div className="flex flex-wrap items-center gap-2">
+                              <button
+                                type="button"
+                                disabled={busyProposalId === reply.pendingProposal.proposalId}
+                                onClick={() =>
+                                  void onProposalAction(
+                                    reply.pendingProposal!.proposalId,
+                                    "APPROVE",
+                                  )
+                                }
+                                className="flex items-center gap-1.5 border border-[#22c55e] bg-[#15803d] px-3 py-1.5 text-[12px] font-medium text-white hover:bg-[#16a34a] disabled:opacity-50 transition-colors cursor-pointer"
+                              >
+                                <Check className="h-3.5 w-3.5" strokeWidth={2} />
+                                <span>
+                                  {busyProposalId === reply.pendingProposal.proposalId
+                                    ? "Executing..."
+                                    : "Approve & Execute"}
+                                </span>
+                              </button>
+                              <button
+                                type="button"
+                                disabled={busyProposalId === reply.pendingProposal.proposalId}
+                                onClick={() =>
+                                  void onProposalAction(
+                                    reply.pendingProposal!.proposalId,
+                                    "CANCEL",
+                                  )
+                                }
+                                className="flex items-center gap-1 border border-[#2f3542] bg-[#14161b] px-3 py-1.5 text-[12px] text-[#a1a7b5] hover:border-[#f43f5e]/50 hover:text-[#f43f5e] disabled:opacity-50 transition-colors cursor-pointer"
+                              >
+                                <X className="h-3.5 w-3.5" strokeWidth={1.5} />
+                                <span>Cancel</span>
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      )}
+
                       {reply.status === "running" && (
                         <div className="relative mt-2 h-[2px] w-full overflow-hidden bg-[#1b1e26]">
                           <div className="animate-telemetry-sweep h-full w-1/3 bg-[#e4e6eb]" />
