@@ -26,6 +26,7 @@ import type { AgentEnsProfile, OwnerMessage, VaultStateSnapshot } from "@wardvau
 import { DemoChatSidebar } from "./DemoChatSidebar";
 import {
   DEMO_WALKTHROUGH_STEPS,
+  buildChatChecklist,
   splitRedTeamChatPrompt,
   summarizeTraceForChat,
   type DemoChatTurn,
@@ -199,9 +200,31 @@ export function LiveDemoView({
     }
   };
 
+  const freezeActiveChatTurn = () => {
+    if (activeTurnId === null) return;
+    const frozenReply = summarizeTraceForChat(trace, busyStage);
+    setChatTurns((prev) =>
+      prev.map((t) =>
+        t.id === activeTurnId && !t.frozenReply
+          ? {
+              ...t,
+              frozenReply,
+              frozenChecklist: buildChatChecklist(
+                trace,
+                t.mode,
+                t.usePaidSignal ?? usePaidSignal,
+              ),
+            }
+          : t,
+      ),
+    );
+  };
+
   const handleSelectWalkthroughStep = (step: DemoWalkthroughStep) => {
     if (step.directRun) {
-      // Step 5 (Stolen Agent Key) bypasses AI completely — run live directly without pasting into chat
+      // Step 5 (Stolen Agent Key) bypasses AI completely — freeze prior chat turn & run directly
+      freezeActiveChatTurn();
+      setActiveTurnId(null);
       setSelectedStep(step.id);
       setApprovedTxUrl(null);
       setCancelledProposalId(null);
@@ -255,7 +278,15 @@ export function LiveDemoView({
     setChatTurns((prev) => [
       ...prev.map((t) =>
         t.id === activeTurnId && !t.frozenReply
-          ? { ...t, frozenReply: previousFrozenReply }
+          ? {
+              ...t,
+              frozenReply: previousFrozenReply,
+              frozenChecklist: buildChatChecklist(
+                trace,
+                t.mode,
+                t.usePaidSignal ?? usePaidSignal,
+              ),
+            }
           : t,
       ),
       {
@@ -263,6 +294,7 @@ export function LiveDemoView({
         prompt: trimmed,
         stepLabel,
         mode,
+        usePaidSignal,
       },
     ]);
     setActiveTurnId(turnId);

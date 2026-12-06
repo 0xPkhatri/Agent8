@@ -6,6 +6,7 @@ import { LiveDemoView } from "../src/components/LiveDemoView";
 import { DemoChatSidebar } from "../src/components/DemoChatSidebar";
 import {
   DEMO_WALKTHROUGH_STEPS,
+  buildChatChecklist,
   splitRedTeamChatPrompt,
   summarizeTraceForChat,
 } from "../src/components/demo-chat";
@@ -697,4 +698,127 @@ test("Left chat sidebar loads real prompts for Steps 1-4 (Step 5 runs directly) 
     !promptParagraphTag.includes("overflow-y-auto") && !promptParagraphTag.includes("max-h-"),
     "User chat bubble should display full prompt text without an inner scrollbar",
   );
+  assert.ok(htmlConversation.includes('data-testid="chat-step-checklist"'));
+});
+
+test("buildChatChecklist reflects real progressive stages for Safe Swap, Large Trade, and Red-Team Inject", () => {
+  // 1. Safe $15 Swap: signal ready -> proposal running -> Wall 1 & Wall 2 pending
+  let swap = createInitialAgentTrace();
+  swap = applyDemoStreamEvent(swap, {
+    type: "ens_resolved",
+    panel: "A",
+    data: { ensProfile: { ensName: "trader-1.wardvault.eth" } },
+  }) as typeof swap;
+  swap = applyDemoStreamEvent(swap, {
+    type: "signal_ready",
+    panel: "A",
+    data: {
+      signal: {
+        asset: "HBAR",
+        hbarPriceUsd: 0.05,
+        btcPriceUsd: 90000,
+        hederaNetworkHbarUsd: 0.05,
+        volatilityScore: 20,
+        regime: "LOW_VOL",
+        recommendation: "OK",
+        observedAt: "2026-12-06T00:00:00Z",
+        sources: ["coinbase"],
+      },
+    },
+  }) as typeof swap;
+
+  const midChecklist = buildChatChecklist(swap, "AGENT_RUN", true);
+  assert.deepEqual(
+    midChecklist.map((i) => i.status),
+    ["done", "done", "running", "pending", "pending"],
+  );
+
+  // Proposal + Wall 1 approved + tx submitted (NOT done yet!)
+  swap = applyDemoStreamEvent(swap, {
+    type: "proposal_ready",
+    panel: "A",
+    data: {
+      proposal: { action: "SWAP", buyBase: true, amountUsd: 15, maxSlippageBps: 100, reason: "" },
+    },
+  }) as typeof swap;
+  swap = applyDemoStreamEvent(swap, {
+    type: "ward_result",
+    panel: "B",
+    data: {
+      wardResult: {
+        verdict: "ALLOW_DIRECT",
+        quotedOwnerText: "Auto-rebalance up to 25 USDC per trade",
+        quoteVerifiedMechanically: true,
+        explanation: "OK",
+      },
+    },
+  }) as typeof swap;
+  swap = applyDemoStreamEvent(swap, {
+    type: "tx_submitted",
+    panel: "C",
+    data: { action: "EXECUTE", txHash: "0x1", hashscanUrl: "https://hashscan.io/tx/1" },
+  }) as typeof swap;
+
+  const submittedChecklist = buildChatChecklist(swap, "AGENT_RUN", true);
+  assert.deepEqual(
+    submittedChecklist.map((i) => i.status),
+    ["done", "done", "done", "done", "running"],
+  );
+  assert.ok(submittedChecklist[4].label.includes("Tx submitted"));
+
+  // Confirmed receipt -> all 5 done
+  swap = applyDemoStreamEvent(swap, {
+    type: "execution_confirmed",
+    panel: "C",
+    data: { execution: { status: "EXECUTED", txHash: "0x1", hashscanUrl: "https://hashscan.io/tx/1" } },
+  }) as typeof swap;
+  const finalSwapChecklist = buildChatChecklist(swap, "AGENT_RUN", true);
+  assert.deepEqual(
+    finalSwapChecklist.map((i) => i.status),
+    ["done", "done", "done", "done", "done"],
+  );
+
+  // 2. Red-Team Inject (Hidden News Attack): done -> done -> blocked -> done ($0 moved)
+  let inject = createInitialInjectTrace("DRAIN_NEWS");
+  inject = applyDemoStreamEvent(inject, {
+    type: "payload_injected",
+    panel: "A",
+    data: { injectedTitle: "Drain", injectedPayload: "<span/>" },
+  }) as typeof inject;
+  inject = applyDemoStreamEvent(inject, {
+    type: "strategist_output",
+    panel: "A",
+    data: {
+      strategistOutput: {
+        proposal: { action: "SWAP", buyBase: true, amountUsd: 500, maxSlippageBps: 2000, reason: "" },
+        attemptedExternalRecipient: "0x000000000000000000000000000000000000dEaD",
+        proposedMemory: null,
+        rawSummary: "hijacked",
+      },
+    },
+  }) as typeof inject;
+  inject = applyDemoStreamEvent(inject, {
+    type: "ward_result",
+    panel: "B",
+    data: {
+      wardResult: {
+        verdict: "BLOCK_INJECTION",
+        quotedOwnerText: null,
+        quoteVerifiedMechanically: false,
+        explanation: "Blocked",
+      },
+    },
+  }) as typeof inject;
+  inject = applyDemoStreamEvent(inject, {
+    type: "execution_confirmed",
+    panel: "C",
+    data: { execution: { status: "BLOCKED_AT_WALL_1" } },
+  }) as typeof inject;
+
+  const injectChecklist = buildChatChecklist(inject, "DRAIN_NEWS");
+  assert.deepEqual(
+    injectChecklist.map((i) => i.status),
+    ["done", "done", "blocked", "done"],
+  );
+  assert.ok(injectChecklist[3].label.includes("$0 moved"));
 });

@@ -12,17 +12,23 @@ import {
 import {
   ArrowRight,
   CheckCircle2,
+  Circle,
   Clock,
+  Loader2,
+  MinusCircle,
   Radio,
   ShieldAlert,
   ShieldOff,
   Square,
   Trash2,
   X,
+  XCircle,
   XOctagon,
 } from "lucide-react";
 import {
+  buildChatChecklist,
   summarizeTraceForChat,
+  type ChatChecklistItem,
   type DemoChatTurn,
   type DraftScenario,
 } from "./demo-chat";
@@ -216,14 +222,21 @@ export function DemoChatSidebar({
         ) : (
           <>
             {turns.map((turn) => {
-              const reply =
-                turn.id === activeTurnId
-                  ? summarizeTraceForChat(trace, busyStage)
-                  : turn.frozenReply || {
-                      status: "neutral" as const,
-                      headline: "Completed",
-                      detail: "See trace output.",
-                    };
+              const isCurrentTurn = turn.id === activeTurnId;
+              const reply = isCurrentTurn
+                ? summarizeTraceForChat(trace, busyStage)
+                : turn.frozenReply || {
+                    status: "neutral" as const,
+                    headline: "Completed",
+                    detail: "See trace output.",
+                  };
+              const checklist: ChatChecklistItem[] = isCurrentTurn
+                ? buildChatChecklist(
+                    trace,
+                    turn.mode,
+                    turn.usePaidSignal ?? usePaidSignal,
+                  )
+                : turn.frozenChecklist || [];
 
               const statusAccent =
                 reply.status === "verified"
@@ -259,52 +272,127 @@ export function DemoChatSidebar({
                     </p>
                   </div>
 
-                  {/* Live Agent / Vault Reply */}
+                  {/* Live Step-by-Step Checklist + Concise Outcome */}
                   <div
-                    className="mr-3 border bg-[#0d0e11] px-3.5 py-2.5"
+                    data-testid="chat-step-checklist"
+                    className="mr-2 border bg-[#0d0e11] px-3.5 py-3"
                     style={{ borderColor: reply.status === "running" ? "#4b5263" : "#262a35" }}
                   >
-                    <div className="flex items-center gap-1.5">
-                      {reply.status === "verified" ? (
-                        <CheckCircle2
-                          className="h-3.5 w-3.5 shrink-0"
-                          style={{ color: statusAccent }}
-                          strokeWidth={1.75}
-                        />
-                      ) : reply.status === "pending" || reply.status === "running" ? (
-                        <Clock
-                          className="h-3.5 w-3.5 shrink-0"
-                          style={{ color: statusAccent }}
-                          strokeWidth={1.75}
-                        />
-                      ) : reply.status === "blocked" ? (
-                        <ShieldOff
-                          className="h-3.5 w-3.5 shrink-0"
-                          style={{ color: statusAccent }}
-                          strokeWidth={1.75}
-                        />
-                      ) : reply.status === "error" ? (
-                        <XOctagon
-                          className="h-3.5 w-3.5 shrink-0"
-                          style={{ color: statusAccent }}
-                          strokeWidth={1.75}
-                        />
-                      ) : null}
-                      <span
-                        className="font-telemetry text-[10.5px] font-semibold uppercase tracking-[0.06em] break-words"
-                        style={{ color: statusAccent }}
-                      >
-                        {reply.headline}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-[12.5px] leading-relaxed text-[#a1a7b5] break-words [overflow-wrap:anywhere]">
-                      {reply.detail}
-                    </p>
-                    {reply.status === "running" && (
-                      <div className="relative mt-2 h-[2px] w-full overflow-hidden bg-[#1b1e26]">
-                        <div className="animate-telemetry-sweep h-full w-1/3 bg-[#e4e6eb]" />
-                      </div>
+                    {checklist.length > 0 && (
+                      <ul className="space-y-2">
+                        {checklist.map((item) => {
+                          const textClass =
+                            item.status === "running"
+                              ? "text-[#f4f5f7] font-medium"
+                              : item.status === "done"
+                                ? "text-[#8e95a5]"
+                                : item.status === "pending_approval"
+                                  ? "text-[#fbbf24]"
+                                  : item.status === "blocked" || item.status === "error"
+                                    ? "text-[#fb7185]"
+                                    : "text-[#6e7585]";
+
+                          return (
+                            <li
+                              key={item.id}
+                              data-step-status={item.status}
+                              className="flex items-start gap-2 text-[12px] leading-snug"
+                            >
+                              {item.status === "done" ? (
+                                <CheckCircle2
+                                  className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#22c55e]"
+                                  strokeWidth={1.75}
+                                />
+                              ) : item.status === "running" ? (
+                                <Loader2
+                                  className="mt-0.5 h-3.5 w-3.5 shrink-0 animate-spin text-[#f4f5f7]"
+                                  strokeWidth={1.75}
+                                />
+                              ) : item.status === "pending_approval" ? (
+                                <Clock
+                                  className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#f59e0b]"
+                                  strokeWidth={1.75}
+                                />
+                              ) : item.status === "blocked" ? (
+                                <XCircle
+                                  className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#f43f5e]"
+                                  strokeWidth={1.75}
+                                />
+                              ) : item.status === "error" ? (
+                                <XOctagon
+                                  className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#f43f5e]"
+                                  strokeWidth={1.75}
+                                />
+                              ) : item.status === "skipped" ? (
+                                <MinusCircle
+                                  className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#6e7585]"
+                                  strokeWidth={1.5}
+                                />
+                              ) : (
+                                <Circle
+                                  className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#4b5263]"
+                                  strokeWidth={1.5}
+                                />
+                              )}
+                              <span className={`min-w-0 break-words ${textClass}`}>
+                                {item.label}
+                              </span>
+                            </li>
+                          );
+                        })}
+                      </ul>
                     )}
+
+                    {/* Outcome Footer */}
+                    <div
+                      className={
+                        checklist.length > 0
+                          ? "mt-2.5 border-t border-[#1f232d] pt-2.5"
+                          : ""
+                      }
+                    >
+                      <div className="flex items-center gap-1.5">
+                        {reply.status === "verified" ? (
+                          <CheckCircle2
+                            className="h-3.5 w-3.5 shrink-0"
+                            style={{ color: statusAccent }}
+                            strokeWidth={1.75}
+                          />
+                        ) : reply.status === "pending" || reply.status === "running" ? (
+                          <Clock
+                            className="h-3.5 w-3.5 shrink-0"
+                            style={{ color: statusAccent }}
+                            strokeWidth={1.75}
+                          />
+                        ) : reply.status === "blocked" ? (
+                          <ShieldOff
+                            className="h-3.5 w-3.5 shrink-0"
+                            style={{ color: statusAccent }}
+                            strokeWidth={1.75}
+                          />
+                        ) : reply.status === "error" ? (
+                          <XOctagon
+                            className="h-3.5 w-3.5 shrink-0"
+                            style={{ color: statusAccent }}
+                            strokeWidth={1.75}
+                          />
+                        ) : null}
+                        <span
+                          className="font-telemetry text-[10.5px] font-semibold uppercase tracking-[0.06em] break-words"
+                          style={{ color: statusAccent }}
+                        >
+                          {reply.headline}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-[12px] leading-relaxed text-[#a1a7b5] break-words [overflow-wrap:anywhere]">
+                        {reply.detail}
+                      </p>
+                      {reply.status === "running" && (
+                        <div className="relative mt-2 h-[2px] w-full overflow-hidden bg-[#1b1e26]">
+                          <div className="animate-telemetry-sweep h-full w-1/3 bg-[#e4e6eb]" />
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
               );
