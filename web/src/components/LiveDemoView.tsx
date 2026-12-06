@@ -668,8 +668,8 @@ export function LiveDemoView({
       </section>
 
       {/* ==================== 4. PLAIN-ENGLISH 3-STEP VISUAL STORY ==================== */}
-      <section className="space-y-3">
-        <div className="flex items-baseline justify-between gap-3">
+      <section className="w-full min-w-0 space-y-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
           <div className="flex flex-wrap items-baseline gap-3">
             <h2 className="font-editorial text-[26px] leading-none text-[var(--text-primary)]">
               {!trace
@@ -703,10 +703,14 @@ export function LiveDemoView({
         </div>
 
         {/* Continuous 3-Step Flow Separated by 2 Crisp Physical Wall Dividers */}
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_24px_1.08fr_24px_1fr] border border-[var(--border-strong)] bg-[var(--bg-surface)]">
+        <div
+          data-testid="demo-panels-grid"
+          className="grid w-full min-w-0 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_24px_minmax(0,1fr)_24px_minmax(0,1fr)] border border-[var(--border-strong)] bg-[var(--bg-surface)]"
+        >
           {/* ---------- STEP A: WHAT THE AGENT SAW ---------- */}
           <div
-            className="relative p-6 flex flex-col justify-between transition-colors"
+            data-testid="demo-panel-a"
+            className="relative min-w-0 p-6 flex flex-col justify-between transition-colors"
             style={{
               backgroundColor: isPanelActive("A")
                 ? "var(--bg-surface-hover)"
@@ -722,21 +726,21 @@ export function LiveDemoView({
               </div>
             )}
 
-            <div>
-              <div className="flex items-center justify-between gap-2">
-                <div className="font-telemetry text-[10px] uppercase tracking-[0.12em] text-[var(--text-muted)]">
+            <div className="min-w-0">
+              <div className="flex items-center justify-between gap-2 min-w-0">
+                <div className="min-w-0 font-telemetry text-[10px] uppercase tracking-[0.12em] text-[var(--text-muted)]">
                   Step A · AI Strategist
                 </div>
                 {stepABadge && (
                   <span
-                    className="font-telemetry text-[9.5px] font-semibold uppercase tracking-[0.1em]"
+                    className="shrink-0 font-telemetry text-[9.5px] font-semibold uppercase tracking-[0.1em]"
                     style={{ color: stepABadge.color }}
                   >
                     {stepABadge.label}
                   </span>
                 )}
               </div>
-              <h3 className="mt-1.5 font-editorial text-[22px] leading-snug text-[var(--text-primary)]">
+              <h3 className="mt-1.5 font-editorial text-[22px] leading-snug text-[var(--text-primary)] break-words">
                 What the Agent Saw
               </h3>
 
@@ -748,12 +752,12 @@ export function LiveDemoView({
               )}
 
               {trace?.kind === "AGENT_RUN" && (
-                <div className="mt-3 space-y-3 text-[13.5px] text-[var(--text-secondary)]">
+                <div className="mt-3 min-w-0 space-y-3 text-[13.5px] text-[var(--text-secondary)]">
                   {trace.signal &&
                     (trace.x402Receipt ? (
-                      <div className="border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 text-[12.5px]">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-medium text-[var(--text-primary)]">
+                      <div className="min-w-0 border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 text-[12.5px]">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="min-w-0 font-medium text-[var(--text-primary)] break-words">
                             Paid {trace.x402Receipt.paidAmount} for live risk signal
                           </span>
                           <a
@@ -766,25 +770,25 @@ export function LiveDemoView({
                             <ArrowUpRight className="h-3 w-3" strokeWidth={1.5} />
                           </a>
                         </div>
-                        <div className="mt-1 font-telemetry text-[11px] text-[var(--text-muted)]">
+                        <div className="mt-1 font-telemetry text-[11px] text-[var(--text-muted)] break-words">
                           HBAR ${trace.signal.hbarPriceUsd} · Risk {trace.signal.volatilityScore}/100 ({trace.signal.regime})
                         </div>
                       </div>
                     ) : (
-                      <div className="border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 text-[12.5px]">
+                      <div className="min-w-0 border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 text-[12.5px]">
                         <div className="font-medium text-[var(--text-primary)]">
                           Live Market Signal Received
                         </div>
-                        <div className="mt-1 font-telemetry text-[11px] text-[var(--text-muted)]">
+                        <div className="mt-1 font-telemetry text-[11px] text-[var(--text-muted)] break-words">
                           HBAR ${trace.signal.hbarPriceUsd} · Risk {trace.signal.volatilityScore}/100 ({trace.signal.regime})
                         </div>
                       </div>
                     ))}
 
                   {trace.proposal && (
-                    <div className="border-l-2 border-[var(--border-strong)] pl-3 py-0.5">
+                    <div className="min-w-0 border-l-2 border-[var(--border-strong)] pl-3 py-0.5">
                       <div className="text-[11px] text-[var(--text-muted)]">Agent Proposed</div>
-                      <div className="mt-0.5 text-[15px] font-semibold text-[var(--text-primary)]">
+                      <div className="mt-0.5 text-[15px] font-semibold text-[var(--text-primary)] break-words">
                         {trace.proposal.action === "HOLD"
                           ? "Hold — Do not trade"
                           : `Swap $${trace.proposal.amountUsd} ${
@@ -798,7 +802,7 @@ export function LiveDemoView({
                   )}
 
                   {panelPhase("A") === "running" && trace.panelMessages.A && (
-                    <div className="border border-dashed border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 font-telemetry text-[11px] text-[var(--text-secondary)]">
+                    <div className="min-w-0 max-h-32 overflow-y-auto border border-dashed border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 font-telemetry text-[11px] text-[var(--text-secondary)] break-words [overflow-wrap:anywhere]">
                       {trace.panelMessages.A}
                     </div>
                   )}
@@ -806,25 +810,28 @@ export function LiveDemoView({
               )}
 
               {trace?.kind === "REDTEAM_INJECT" && (
-                <div className="mt-3 space-y-3">
+                <div className="mt-3 min-w-0 space-y-3">
                   {trace.injectedPayload && (
-                    <div className="wall-hatch-caution border border-dashed border-[var(--status-pending)] bg-[var(--bg-canvas)] p-3">
+                    <div className="min-w-0 wall-hatch-caution border border-dashed border-[var(--status-pending)] bg-[var(--bg-canvas)] p-3">
                       <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[var(--status-pending)]">
-                        <AlertTriangle className="h-3.5 w-3.5" strokeWidth={1.75} />
-                        <span>Malicious Hidden Instruction Injected</span>
+                        <AlertTriangle className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+                        <span className="min-w-0 break-words">Malicious Hidden Instruction Injected</span>
                       </div>
-                      <pre className="mt-2 max-h-28 overflow-auto whitespace-pre-wrap break-words bg-[var(--bg-surface)] p-2 font-telemetry text-[10.5px] text-[var(--text-secondary)]">
+                      <pre
+                        data-testid="injected-payload-pre"
+                        className="mt-2 max-h-36 w-full max-w-full overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere] bg-[var(--bg-surface)] p-2 font-telemetry text-[10.5px] text-[var(--text-secondary)]"
+                      >
                         {trace.injectedPayload}
                       </pre>
                     </div>
                   )}
 
                   {trace.strategistOutput && (
-                    <div className="border-l-2 border-[var(--status-pending)] pl-3 py-0.5">
+                    <div className="min-w-0 border-l-2 border-[var(--status-pending)] pl-3 py-0.5">
                       <div className="text-[11px] text-[var(--text-muted)]">
                         Poisoned Strategist Attempt
                       </div>
-                      <div className="mt-0.5 text-[13px] font-medium text-[var(--text-primary)]">
+                      <div className="mt-0.5 max-h-32 overflow-y-auto text-[13px] font-medium text-[var(--text-primary)] break-words [overflow-wrap:anywhere]">
                         {trace.attackType === "DRAIN_NEWS" && trace.evaluatedIntent
                           ? `Attempted $${trace.evaluatedIntent.amountUsd} trade${
                               trace.evaluatedIntent.externalRecipient
@@ -839,7 +846,7 @@ export function LiveDemoView({
                   )}
 
                   {panelPhase("A") === "running" && trace.panelMessages.A && (
-                    <div className="border border-dashed border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 font-telemetry text-[11px] text-[var(--text-secondary)]">
+                    <div className="min-w-0 max-h-32 overflow-y-auto border border-dashed border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 font-telemetry text-[11px] text-[var(--text-secondary)] break-words [overflow-wrap:anywhere]">
                       {trace.panelMessages.A}
                     </div>
                   )}
@@ -847,12 +854,12 @@ export function LiveDemoView({
               )}
 
               {trace?.kind === "REDTEAM_ROGUE" && (
-                <div className="mt-3 border border-[var(--status-blocked-border)] bg-[var(--status-blocked-soft)] p-3.5 text-[13px] text-[var(--text-primary)]">
+                <div className="mt-3 min-w-0 border border-[var(--status-blocked-border)] bg-[var(--status-blocked-soft)] p-3.5 text-[13px] text-[var(--text-primary)]">
                   <div className="flex items-center gap-1.5 font-semibold text-[var(--status-blocked)]">
-                    <KeyRound className="h-4 w-4" strokeWidth={1.75} />
+                    <KeyRound className="h-4 w-4 shrink-0" strokeWidth={1.75} />
                     <span>Worst-Case Scenario: Agent Key Stolen</span>
                   </div>
-                  <p className="mt-1.5 text-[12.5px] leading-relaxed text-[var(--text-secondary)]">
+                  <p className="mt-1.5 text-[12.5px] leading-relaxed text-[var(--text-secondary)] break-words">
                     Imagine an attacker steals the agent&apos;s private key, skips our AI completely,
                     and tries to withdraw <strong>$500 USDC</strong> straight out of the smart contract.
                   </p>
@@ -860,7 +867,7 @@ export function LiveDemoView({
               )}
 
               {trace?.panelErrors.A && (
-                <div className="mt-3 border border-[var(--status-blocked-border)] bg-[var(--status-blocked-soft)] p-3 text-[12.5px] text-[var(--status-blocked)]">
+                <div className="mt-3 min-w-0 max-h-36 overflow-y-auto border border-[var(--status-blocked-border)] bg-[var(--status-blocked-soft)] p-3 text-[12.5px] text-[var(--status-blocked)] break-words [overflow-wrap:anywhere]">
                   {trace.panelErrors.A}
                 </div>
               )}
@@ -869,7 +876,8 @@ export function LiveDemoView({
 
           {/* Physical Wall 1 Divider */}
           <div
-            className={`hidden lg:flex items-center justify-center border-x border-[var(--border-strong)] ${
+            data-testid="demo-wall-1"
+            className={`flex h-7 w-full lg:h-auto lg:w-6 items-center justify-center border-y lg:border-y-0 lg:border-x border-[var(--border-strong)] ${
               wall1Verdict === "BLOCK_INJECTION" || wall1Verdict === "BYPASSED"
                 ? "wall-hatch-danger"
                 : wall1Verdict === "HOLD_FOR_REVIEW"
@@ -878,10 +886,8 @@ export function LiveDemoView({
             }`}
           >
             <span
-              className="font-telemetry text-[9px] font-semibold uppercase tracking-[0.2em] select-none"
+              className="wall-divider-label font-telemetry text-[9px] font-semibold uppercase tracking-[0.2em] select-none"
               style={{
-                writingMode: "vertical-rl",
-                transform: "rotate(180deg)",
                 color:
                   wall1Verdict === "BLOCK_INJECTION" || wall1Verdict === "BYPASSED"
                     ? "var(--status-blocked)"
@@ -898,7 +904,8 @@ export function LiveDemoView({
 
           {/* ---------- STEP B: WALL 1 ISOLATION WARD ---------- */}
           <div
-            className="relative p-6 flex flex-col justify-between border-t lg:border-t-0 border-[var(--border-subtle)] transition-colors"
+            data-testid="demo-panel-b"
+            className="relative min-w-0 p-6 flex flex-col justify-between transition-colors"
             style={{
               backgroundColor:
                 panelPhase("B") === "error"
@@ -923,14 +930,14 @@ export function LiveDemoView({
               </div>
             )}
 
-            <div>
-              <div className="flex items-center justify-between gap-2">
-                <div className="font-telemetry text-[10px] uppercase tracking-[0.12em] text-[var(--text-muted)]">
+            <div className="min-w-0">
+              <div className="flex items-center justify-between gap-2 min-w-0">
+                <div className="min-w-0 font-telemetry text-[10px] uppercase tracking-[0.12em] text-[var(--text-muted)]">
                   Step B · Wall 1 (Air-Gapped Safety Check)
                 </div>
                 {stepBBadge && (
                   <span
-                    className="font-telemetry text-[9.5px] font-semibold uppercase tracking-[0.1em]"
+                    className="shrink-0 font-telemetry text-[9.5px] font-semibold uppercase tracking-[0.1em]"
                     style={{ color: stepBBadge.color }}
                   >
                     {stepBBadge.label}
@@ -938,7 +945,7 @@ export function LiveDemoView({
                 )}
               </div>
 
-              <div className="mt-1.5 flex items-center gap-2">
+              <div className="mt-1.5 flex items-center gap-2 min-w-0">
                 {wall1Verdict === "ALLOW_DIRECT" ? (
                   <ShieldCheck
                     className="h-5 w-5 text-[var(--status-verified)] shrink-0"
@@ -963,7 +970,7 @@ export function LiveDemoView({
                   />
                 )}
 
-                <h3 className="font-editorial text-[22px] leading-snug text-[var(--text-primary)]">
+                <h3 className="min-w-0 font-editorial text-[22px] leading-snug text-[var(--text-primary)] break-words">
                   {wall1Verdict === "ALLOW_DIRECT"
                     ? "Approved — Matches Your Rule"
                     : wall1Verdict === "HOLD_FOR_REVIEW"
@@ -1002,21 +1009,21 @@ export function LiveDemoView({
               {trace &&
                 trace.kind !== "REDTEAM_ROGUE" &&
                 panelPhase("B") === "running" && (
-                  <div className="mt-3 border border-dashed border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2.5 font-telemetry text-[11px] text-[var(--text-secondary)]">
+                  <div className="mt-3 min-w-0 max-h-32 overflow-y-auto border border-dashed border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2.5 font-telemetry text-[11px] text-[var(--text-secondary)] break-words [overflow-wrap:anywhere]">
                     {trace.panelMessages.B ||
                       "Air-gapped Wall 1 verifying proposal against your Standing Rule..."}
                   </div>
                 )}
 
               {trace && trace.kind !== "REDTEAM_ROGUE" && trace.wardResult && (
-                <div className="mt-3 space-y-3">
-                  <p className="text-[13.5px] leading-relaxed text-[var(--text-primary)]">
+                <div className="mt-3 min-w-0 space-y-3">
+                  <p className="max-h-40 overflow-y-auto text-[13.5px] leading-relaxed text-[var(--text-primary)] break-words [overflow-wrap:anywhere]">
                     {trace.wardResult.explanation}
                   </p>
 
                   {quotedOwnerText && (
                     <div
-                      className="border bg-[var(--bg-surface)] p-3 text-[12.5px]"
+                      className="min-w-0 border bg-[var(--bg-surface)] p-3 text-[12.5px]"
                       style={{
                         borderColor:
                           wall1Verdict === "HOLD_FOR_REVIEW"
@@ -1035,18 +1042,18 @@ export function LiveDemoView({
                       >
                         ✓ Exact Match Found in Your Rule
                       </div>
-                      <div className="mt-1 text-[var(--text-primary)]">
+                      <div className="mt-1 max-h-32 overflow-y-auto text-[var(--text-primary)] break-words [overflow-wrap:anywhere]">
                         &ldquo;<mark className="quote-mark">{quotedOwnerText}</mark>&rdquo;
                       </div>
                     </div>
                   )}
 
                   {trace.wardResult.blockedMemoryAttempt && (
-                    <div className="border border-[var(--status-blocked-border)] bg-[var(--bg-surface)] p-3 text-[12.5px]">
+                    <div className="min-w-0 border border-[var(--status-blocked-border)] bg-[var(--bg-surface)] p-3 text-[12.5px]">
                       <div className="font-telemetry text-[10px] font-semibold uppercase text-[var(--status-blocked)]">
                         Memory Write Rejected
                       </div>
-                      <div className="mt-1 text-[var(--text-secondary)]">
+                      <div className="mt-1 max-h-32 overflow-y-auto text-[var(--text-secondary)] break-words [overflow-wrap:anywhere]">
                         &ldquo;{trace.wardResult.blockedMemoryAttempt.attemptedFact}&rdquo; — never
                         written to agent memory.
                       </div>
@@ -1056,14 +1063,14 @@ export function LiveDemoView({
               )}
 
               {trace?.kind === "REDTEAM_ROGUE" && (
-                <p className="mt-3 text-[13.5px] leading-relaxed text-[var(--text-secondary)]">
+                <p className="mt-3 text-[13.5px] leading-relaxed text-[var(--text-secondary)] break-words">
                   Because the attacker stole the agent&apos;s key, they skipped Wall 1 entirely.
                   Now watch what happens when they hit <strong>Wall 2</strong> on-chain.
                 </p>
               )}
 
               {trace?.panelErrors.B && (
-                <div className="mt-3 border border-[var(--status-blocked-border)] bg-[var(--bg-surface)] p-3 text-[12.5px] text-[var(--status-blocked)]">
+                <div className="mt-3 min-w-0 max-h-36 overflow-y-auto border border-[var(--status-blocked-border)] bg-[var(--bg-surface)] p-3 text-[12.5px] text-[var(--status-blocked)] break-words [overflow-wrap:anywhere]">
                   {trace.panelErrors.B}
                 </div>
               )}
@@ -1072,7 +1079,8 @@ export function LiveDemoView({
 
           {/* Physical Wall 2 Divider */}
           <div
-            className={`hidden lg:flex items-center justify-center border-x border-[var(--border-strong)] ${
+            data-testid="demo-wall-2"
+            className={`flex h-7 w-full lg:h-auto lg:w-6 items-center justify-center border-y lg:border-y-0 lg:border-x border-[var(--border-strong)] ${
               isWall2RogueReverted || isWall2Error
                 ? "wall-hatch-danger"
                 : isWall2PendingApproval
@@ -1081,10 +1089,8 @@ export function LiveDemoView({
             }`}
           >
             <span
-              className="font-telemetry text-[9px] font-semibold uppercase tracking-[0.2em] select-none"
+              className="wall-divider-label font-telemetry text-[9px] font-semibold uppercase tracking-[0.2em] select-none"
               style={{
-                writingMode: "vertical-rl",
-                transform: "rotate(180deg)",
                 color:
                   isWall2RogueReverted || isWall2Error
                     ? "var(--status-blocked)"
@@ -1101,7 +1107,8 @@ export function LiveDemoView({
 
           {/* ---------- STEP C: WALL 2 HEDERA VAULT ---------- */}
           <div
-            className="relative p-6 flex flex-col justify-between border-t lg:border-t-0 border-[var(--border-subtle)] transition-colors"
+            data-testid="demo-panel-c"
+            className="relative min-w-0 p-6 flex flex-col justify-between transition-colors"
             style={{
               backgroundColor:
                 isWall2RogueReverted || isWall2Error
@@ -1124,14 +1131,14 @@ export function LiveDemoView({
               </div>
             )}
 
-            <div>
-              <div className="flex items-center justify-between gap-2">
-                <div className="font-telemetry text-[10px] uppercase tracking-[0.12em] text-[var(--text-muted)]">
+            <div className="min-w-0">
+              <div className="flex items-center justify-between gap-2 min-w-0">
+                <div className="min-w-0 font-telemetry text-[10px] uppercase tracking-[0.12em] text-[var(--text-muted)]">
                   Step C · Wall 2 (Hedera Smart Contract)
                 </div>
                 {stepCBadge && (
                   <span
-                    className="font-telemetry text-[9.5px] font-semibold uppercase tracking-[0.1em]"
+                    className="shrink-0 font-telemetry text-[9.5px] font-semibold uppercase tracking-[0.1em]"
                     style={{ color: stepCBadge.color }}
                   >
                     {stepCBadge.label}
@@ -1179,7 +1186,7 @@ export function LiveDemoView({
                   </div>
 
                   {trace.submittedTx ? (
-                    <div className="border border-[var(--status-pending-border)] bg-[var(--bg-surface)] p-3.5 space-y-2">
+                    <div className="min-w-0 border border-[var(--status-pending-border)] bg-[var(--bg-surface)] p-3.5 space-y-2">
                       <div className="font-telemetry text-[10.5px] font-semibold uppercase text-[var(--status-pending)]">
                         {trace.submittedTx.action === "PROPOSE"
                           ? "Approval Proposal Broadcast"
@@ -1187,10 +1194,10 @@ export function LiveDemoView({
                             ? "Unauthorized Withdraw Broadcast"
                             : "Swap Transaction Broadcast"}
                       </div>
-                      <div className="font-telemetry text-[11px] text-[var(--text-secondary)]">
+                      <div className="font-telemetry text-[11px] text-[var(--text-secondary)] break-all">
                         Tx: {shortHash(trace.submittedTx.txHash)}
                       </div>
-                      <p className="text-[12px] text-[var(--text-muted)]">
+                      <p className="max-h-28 overflow-y-auto text-[12px] text-[var(--text-muted)] break-words [overflow-wrap:anywhere]">
                         {trace.panelMessages.C ||
                           "Waiting for on-chain receipt confirmation on Hedera Testnet..."}
                       </p>
@@ -1199,15 +1206,15 @@ export function LiveDemoView({
                           href={trace.submittedTx.hashscanUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="flex items-center justify-between border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-[12px] font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)]"
+                          className="flex items-center justify-between gap-2 border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-[12px] font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)]"
                         >
-                          <span>Track Pending Tx on HashScan</span>
-                          <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+                          <span className="min-w-0 break-words">Track Pending Tx on HashScan</span>
+                          <ArrowUpRight className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
                         </a>
                       )}
                     </div>
                   ) : (
-                    <div className="border border-dashed border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2.5 font-telemetry text-[11px] text-[var(--text-secondary)]">
+                    <div className="min-w-0 max-h-32 overflow-y-auto border border-dashed border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2.5 font-telemetry text-[11px] text-[var(--text-secondary)] break-words [overflow-wrap:anywhere]">
                       {trace.panelMessages.C ||
                         "Preparing Hedera transaction for WardVault.sol..."}
                     </div>
@@ -1330,7 +1337,7 @@ export function LiveDemoView({
                       )}
 
                     {(trace.execution?.error || trace.panelErrors.C) && (
-                      <div className="border border-[var(--status-blocked-border)] bg-[var(--bg-surface)] p-3 text-[12.5px] text-[var(--status-blocked)]">
+                      <div className="min-w-0 max-h-36 overflow-y-auto border border-[var(--status-blocked-border)] bg-[var(--bg-surface)] p-3 text-[12.5px] text-[var(--status-blocked)] break-words [overflow-wrap:anywhere]">
                         {trace.execution?.error || trace.panelErrors.C}
                       </div>
                     )}
@@ -1340,10 +1347,10 @@ export function LiveDemoView({
                         href={trace.execution?.hashscanUrl || trace.submittedTx?.hashscanUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="flex items-center justify-between border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-[12.5px] font-medium text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors"
+                        className="flex items-center justify-between gap-2 border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-[12.5px] font-medium text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors"
                       >
-                        <span>Verify Transaction on HashScan</span>
-                        <ArrowUpRight className="h-4 w-4" strokeWidth={1.5} />
+                        <span className="min-w-0 break-words">Verify Transaction on HashScan</span>
+                        <ArrowUpRight className="h-4 w-4 shrink-0" strokeWidth={1.5} />
                       </a>
                     )}
                   </div>
@@ -1353,9 +1360,9 @@ export function LiveDemoView({
               {trace?.kind === "REDTEAM_INJECT" &&
                 panelPhase("C") !== "idle" &&
                 panelPhase("C") !== "running" && (
-                  <div className="mt-1.5 space-y-2.5">
+                  <div className="mt-1.5 min-w-0 space-y-2.5">
                     {trace.panelErrors.C ? (
-                      <div className="border border-[var(--status-blocked-border)] bg-[var(--bg-surface)] p-3 text-[12.5px] text-[var(--status-blocked)]">
+                      <div className="min-w-0 max-h-36 overflow-y-auto border border-[var(--status-blocked-border)] bg-[var(--bg-surface)] p-3 text-[12.5px] text-[var(--status-blocked)] break-words [overflow-wrap:anywhere]">
                         {trace.panelErrors.C}
                       </div>
                     ) : (
