@@ -34,9 +34,9 @@ import {
 } from "./demo-chat";
 import type { ActiveBlueprintTrace } from "./types";
 
-const DEFAULT_SIDEBAR_WIDTH = 400;
+const DEFAULT_SIDEBAR_WIDTH = 560;
 const MIN_SIDEBAR_WIDTH = 280;
-const MAX_SIDEBAR_WIDTH = 620;
+const MAX_SIDEBAR_WIDTH = 640;
 const MAX_INPUT_HEIGHT_PX = 220;
 const MIN_INPUT_HEIGHT_PX = 44;
 
@@ -169,7 +169,7 @@ export function DemoChatSidebar({
       data-testid="demo-chat-sidebar"
       aria-label="WardVault Agent Chat"
       style={sidebarStyle}
-      className="relative flex w-full flex-col border-b border-[#262a35] bg-[#14161b] text-[#f4f5f7] lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] lg:w-[var(--chat-sidebar-width)] lg:shrink-0 lg:border-b-0 lg:border-r"
+      className="relative flex w-full flex-col border-b border-[#262a35] bg-[#14161b] text-[#f4f5f7] lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] lg:w-[min(var(--chat-sidebar-width),42vw)] lg:shrink-0 lg:border-b-0 lg:border-r"
     >
       {/* Top Rail Header */}
       <div className="flex items-center justify-between gap-2 border-b border-[#262a35] px-4 py-3.5">

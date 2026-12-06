@@ -134,6 +134,12 @@ test("Pre-run layout: balanced shrinkable 3-panel grid with responsive Wall 1 & 
   const step5Card = html.slice(step5Start, step5End);
   assert.ok(step5Card.includes(">Run live<"), "Step 5 (no AI) should keep Run live directly");
   assert.ok(!step5Card.includes("Load in chat"), "Step 5 must not load into chat");
+  assert.ok(html.includes('data-testid="demo-right-stage"'));
+  assert.ok(
+    html.indexOf('data-testid="demo-panels-grid"') <
+      html.indexOf('data-testid="standing-rule-section"'),
+    "3-panel visualizer should appear above Your Standing Rule for demo visibility",
+  );
 });
 
 test("Scenario 1 (Safe $15 Swap): mocked progressive running states -> confirmed execution", () => {
@@ -685,7 +691,7 @@ test("Left chat sidebar loads real prompts for Steps 1-4 (Step 5 runs directly) 
 
   // Resizable sidebar handle, auto-expanding composer cap, and non-scrolling full-text user bubbles
   assert.ok(htmlConversation.includes('data-testid="demo-chat-resize-handle"'));
-  assert.ok(htmlConversation.includes("--chat-sidebar-width:400px"));
+  assert.ok(htmlConversation.includes("--chat-sidebar-width:560px"));
   assert.ok(htmlConversation.includes("min-h-[44px] max-h-[220px]"));
 
   const promptParagraphStart = htmlConversation.indexOf('data-testid="chat-user-prompt-text"');

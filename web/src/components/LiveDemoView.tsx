@@ -425,10 +425,13 @@ export function LiveDemoView({
         inputRef={chatInputRef}
       />
 
-      <div className="min-w-0 flex-1">
-        <div className="mx-auto max-w-[1280px] px-5 py-7 sm:px-8 space-y-8">
+      <div
+        data-testid="demo-right-stage"
+        className="min-w-0 flex-1 lg:h-[calc(100vh-4rem)] lg:overflow-y-auto"
+      >
+        <div className="mx-auto max-w-[1280px] px-5 pt-6 pb-44 sm:px-8 space-y-6">
       {/* ==================== 1. CALM EDITORIAL HERO ==================== */}
-      <section className="flex flex-col gap-6 border-b border-[var(--border-subtle)] pb-7 md:flex-row md:items-end md:justify-between">
+      <section className="flex flex-col gap-5 border-b border-[var(--border-subtle)] pb-5 md:flex-row md:items-end md:justify-between">
         <div className="max-w-2xl">
           <p className="font-telemetry text-[11px] uppercase tracking-[0.14em] text-[var(--text-muted)]">
             Two Independent Safety Walls · Hedera Vault + Sepolia ENSv2
@@ -477,132 +480,7 @@ export function LiveDemoView({
         </div>
       </section>
 
-      {/* ==================== 2. YOUR STANDING RULE (PLAIN ENGLISH) ==================== */}
-      <section className="border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-        <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2 text-[12px] font-medium text-[var(--text-secondary)]">
-              <Lock className="h-3.5 w-3.5 text-[var(--status-verified)]" strokeWidth={1.75} />
-              <span>Your Standing Rule</span>
-              <span className="font-telemetry text-[10px] text-[var(--text-muted)]">
-                · Saved on Hedera HCS
-              </span>
-            </div>
-            <p className="text-[15px] leading-relaxed text-[var(--text-primary)]">
-              &ldquo;
-              <HighlightedRule ruleText={primaryRule} quotedText={quotedOwnerText} />
-              &rdquo;
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setShowRuleSettings((v) => !v)}
-            className="flex items-center gap-1.5 self-start sm:self-center shrink-0 border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-[12px] font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)] transition-colors cursor-pointer"
-          >
-            <SlidersHorizontal className="h-3.5 w-3.5" strokeWidth={1.5} />
-            <span>{showRuleSettings ? "Hide Settings" : "Edit Rules & Caps"}</span>
-          </button>
-        </div>
-
-        {/* Progressive Disclosure: Rule Editor, Guardrails & Verified Memory */}
-        {showRuleSettings && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-5">
-            <div className="space-y-3">
-              <div className="text-[12px] font-semibold text-[var(--text-primary)]">
-                Add a New Owner Rule
-              </div>
-              <form onSubmit={handleSaveRule} className="flex gap-2">
-                <input
-                  type="text"
-                  value={newRuleText}
-                  onChange={(e) => setNewRuleText(e.target.value)}
-                  disabled={savingRule}
-                  placeholder="e.g. Only buy HBAR when volatility is below 30..."
-                  className="h-9 flex-1 border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-[13px] text-[var(--text-primary)] focus:border-[var(--border-strong)] focus:outline-none"
-                />
-                <button
-                  type="submit"
-                  disabled={savingRule || newRuleText.trim().length < 3}
-                  className="flex h-9 items-center gap-1 border border-[var(--border-strong)] bg-[var(--border-strong)] px-3 text-[12px] font-medium text-[var(--bg-surface)] disabled:opacity-40 cursor-pointer"
-                >
-                  <Plus className="h-3.5 w-3.5" strokeWidth={1.5} />
-                  <span>{savingRule ? "Saving..." : "Save"}</span>
-                </button>
-              </form>
-
-              <div className="pt-2 space-y-1.5">
-                <div className="text-[11px] font-medium text-[var(--text-muted)]">
-                  Verified Agent Memory ({memory.length})
-                </div>
-                {memory.map((m, idx) => (
-                  <div
-                    key={idx}
-                    className="border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-[12.5px] text-[var(--text-secondary)]"
-                  >
-                    {m}
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-[12px] font-semibold text-[var(--text-primary)]">
-                  On-Chain Vault Limits (Enforced by Smart Contract)
-                </span>
-                {vault && (
-                  <button
-                    type="button"
-                    onClick={handleTogglePause}
-                    disabled={togglingPause}
-                    className="flex items-center gap-1.5 border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)] cursor-pointer"
-                  >
-                    {vault.limits.paused ? (
-                      <>
-                        <Play className="h-3 w-3 text-[var(--status-verified)]" strokeWidth={1.5} />
-                        <span>Resume Vault</span>
-                      </>
-                    ) : (
-                      <>
-                        <Pause className="h-3 w-3 text-[var(--status-blocked)]" strokeWidth={1.5} />
-                        <span>Pause Vault</span>
-                      </>
-                    )}
-                  </button>
-                )}
-              </div>
-
-              {vault && (
-                <div className="grid grid-cols-2 gap-px border border-[var(--border-subtle)] bg-[var(--border-subtle)] font-telemetry text-[12px]">
-                  <div className="bg-[var(--bg-surface)] p-3">
-                    <div className="text-[10px] text-[var(--text-muted)]">Auto-Approve</div>
-                    <div className="mt-0.5 font-medium">${vault.limits.autoApproveUsd}</div>
-                  </div>
-                  <div className="bg-[var(--bg-surface)] p-3">
-                    <div className="text-[10px] text-[var(--text-muted)]">Max Single Trade</div>
-                    <div className="mt-0.5 font-medium">${vault.limits.maxTradeUsd}</div>
-                  </div>
-                  <div className="bg-[var(--bg-surface)] p-3">
-                    <div className="text-[10px] text-[var(--text-muted)]">Daily Limit Used</div>
-                    <div className="mt-0.5 font-medium">
-                      ${vault.limits.spentTodayUsd.toFixed(2)} / ${vault.limits.maxDailyUsd}
-                    </div>
-                  </div>
-                  <div className="bg-[var(--bg-surface)] p-3">
-                    <div className="text-[10px] text-[var(--text-muted)]">Max Slippage / Cooldown</div>
-                    <div className="mt-0.5 font-medium">
-                      {(vault.limits.maxSlippageBps / 100).toFixed(1)}% · {vault.limits.cooldownSec}s
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-      </section>
-
-      {/* ==================== 3. GUIDED 5-STEP DEMO WALKTHROUGH ==================== */}
+      {/* ==================== 2. GUIDED 5-STEP DEMO WALKTHROUGH ==================== */}
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -1582,6 +1460,134 @@ export function LiveDemoView({
           </div>
         </section>
       )}
+
+      {/* ==================== 5. YOUR STANDING RULE (PLAIN ENGLISH) ==================== */}
+      <section
+        data-testid="standing-rule-section"
+        className="border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
+      >
+        <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 text-[12px] font-medium text-[var(--text-secondary)]">
+              <Lock className="h-3.5 w-3.5 text-[var(--status-verified)]" strokeWidth={1.75} />
+              <span>Your Standing Rule</span>
+              <span className="font-telemetry text-[10px] text-[var(--text-muted)]">
+                · Saved on Hedera HCS
+              </span>
+            </div>
+            <p className="text-[15px] leading-relaxed text-[var(--text-primary)]">
+              &ldquo;
+              <HighlightedRule ruleText={primaryRule} quotedText={quotedOwnerText} />
+              &rdquo;
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowRuleSettings((v) => !v)}
+            className="flex items-center gap-1.5 self-start sm:self-center shrink-0 border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-[12px] font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)] transition-colors cursor-pointer"
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" strokeWidth={1.5} />
+            <span>{showRuleSettings ? "Hide Settings" : "Edit Rules & Caps"}</span>
+          </button>
+        </div>
+
+        {/* Progressive Disclosure: Rule Editor, Guardrails & Verified Memory */}
+        {showRuleSettings && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-5">
+            <div className="space-y-3">
+              <div className="text-[12px] font-semibold text-[var(--text-primary)]">
+                Add a New Owner Rule
+              </div>
+              <form onSubmit={handleSaveRule} className="flex gap-2">
+                <input
+                  type="text"
+                  value={newRuleText}
+                  onChange={(e) => setNewRuleText(e.target.value)}
+                  disabled={savingRule}
+                  placeholder="e.g. Only buy HBAR when volatility is below 30..."
+                  className="h-9 flex-1 border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-[13px] text-[var(--text-primary)] focus:border-[var(--border-strong)] focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={savingRule || newRuleText.trim().length < 3}
+                  className="flex h-9 items-center gap-1 border border-[var(--border-strong)] bg-[var(--border-strong)] px-3 text-[12px] font-medium text-[var(--bg-surface)] disabled:opacity-40 cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  <span>{savingRule ? "Saving..." : "Save"}</span>
+                </button>
+              </form>
+
+              <div className="pt-2 space-y-1.5">
+                <div className="text-[11px] font-medium text-[var(--text-muted)]">
+                  Verified Agent Memory ({memory.length})
+                </div>
+                {memory.map((m, idx) => (
+                  <div
+                    key={idx}
+                    className="border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-[12.5px] text-[var(--text-secondary)]"
+                  >
+                    {m}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-[12px] font-semibold text-[var(--text-primary)]">
+                  On-Chain Vault Limits (Enforced by Smart Contract)
+                </span>
+                {vault && (
+                  <button
+                    type="button"
+                    onClick={handleTogglePause}
+                    disabled={togglingPause}
+                    className="flex items-center gap-1.5 border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)] cursor-pointer"
+                  >
+                    {vault.limits.paused ? (
+                      <>
+                        <Play className="h-3 w-3 text-[var(--status-verified)]" strokeWidth={1.5} />
+                        <span>Resume Vault</span>
+                      </>
+                    ) : (
+                      <>
+                        <Pause className="h-3 w-3 text-[var(--status-blocked)]" strokeWidth={1.5} />
+                        <span>Pause Vault</span>
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
+
+              {vault && (
+                <div className="grid grid-cols-2 gap-px border border-[var(--border-subtle)] bg-[var(--border-subtle)] font-telemetry text-[12px]">
+                  <div className="bg-[var(--bg-surface)] p-3">
+                    <div className="text-[10px] text-[var(--text-muted)]">Auto-Approve</div>
+                    <div className="mt-0.5 font-medium">${vault.limits.autoApproveUsd}</div>
+                  </div>
+                  <div className="bg-[var(--bg-surface)] p-3">
+                    <div className="text-[10px] text-[var(--text-muted)]">Max Single Trade</div>
+                    <div className="mt-0.5 font-medium">${vault.limits.maxTradeUsd}</div>
+                  </div>
+                  <div className="bg-[var(--bg-surface)] p-3">
+                    <div className="text-[10px] text-[var(--text-muted)]">Daily Limit Used</div>
+                    <div className="mt-0.5 font-medium">
+                      ${vault.limits.spentTodayUsd.toFixed(2)} / ${vault.limits.maxDailyUsd}
+                    </div>
+                  </div>
+                  <div className="bg-[var(--bg-surface)] p-3">
+                    <div className="text-[10px] text-[var(--text-muted)]">Max Slippage / Cooldown</div>
+                    <div className="mt-0.5 font-medium">
+                      {(vault.limits.maxSlippageBps / 100).toFixed(1)}% · {vault.limits.cooldownSec}s
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </section>
         </div>
       </div>
     </div>
