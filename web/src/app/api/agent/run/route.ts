@@ -90,7 +90,6 @@ async function executeAgentRunPipeline(
 
   let x402Receipt: X402SignalReceipt | undefined;
   let signal = await fetchLiveRiskSignal("HBAR");
-  let repPromise: Promise<string | null> | null = null;
 
   if (input.usePaidSignal) {
     const paid = await executeAgentPaidSignalPurchase(
@@ -99,23 +98,6 @@ async function executeAgentRunPipeline(
     );
     signal = paid.signal;
     x402Receipt = paid.receipt;
-
-    // Kick off live ERC-8004 reputation feedback in parallel with Strategist so Panel A updates immediately
-    const signalsAgentId = deployments.hederaTestnet.wardVault.signalsAgentId;
-    if (signalsAgentId && !input.dryRun) {
-      repPromise = submitErc8004Feedback({
-        clientRole: "agent",
-        agentOwnerRole: "signal",
-        agentId: BigInt(signalsAgentId),
-        score: 96,
-        tag1: "x402-signal",
-        tag2: signal.regime.toLowerCase(),
-        feedbackUri: paid.receipt.hashscanUrl,
-        feedbackHash: keccak256(stringToBytes(paid.receipt.hederaTxId)),
-      })
-        .then((fb) => fb.txHash)
-        .catch(() => null);
-    }
   }
 
   // Panel A immediately receives live signal + x402 receipt!
@@ -303,8 +285,21 @@ async function executeAgentRunPipeline(
     emit({ type: "execution_confirmed", panel: "C", data: { execution } });
   }
 
-  if (repPromise && x402Receipt) {
-    const repTx = await repPromise;
+  // Submit ERC-8004 reputation feedback strictly AFTER Step C settles so Agent-1's wallet never hits WRONG_NONCE
+  const signalsAgentId = deployments.hederaTestnet.wardVault.signalsAgentId;
+  if (x402Receipt && signalsAgentId && !input.dryRun) {
+    const repTx = await submitErc8004Feedback({
+      clientRole: "agent",
+      agentOwnerRole: "signal",
+      agentId: BigInt(signalsAgentId),
+      score: 96,
+      tag1: "x402-signal",
+      tag2: signal.regime.toLowerCase(),
+      feedbackUri: x402Receipt.hashscanUrl,
+      feedbackHash: keccak256(stringToBytes(x402Receipt.hederaTxId)),
+    })
+      .then((fb) => fb.txHash)
+      .catch(() => null);
     if (repTx) {
       x402Receipt.reputationTxHash = repTx;
     }

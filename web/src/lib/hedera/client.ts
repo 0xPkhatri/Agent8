@@ -72,7 +72,47 @@ export function createHederaPublicClient() {
   });
 }
 
-export function createHederaWalletClient(role: "owner" | "agent" | "signal") {
+export type HederaSignerRole = "owner" | "agent" | "signal";
+
+const globalSignerLocks = globalThis as typeof globalThis & {
+  __wardvaultHederaSignerLocks?: Record<HederaSignerRole, Promise<void>>;
+};
+
+function getSignerLocks(): Record<HederaSignerRole, Promise<void>> {
+  if (!globalSignerLocks.__wardvaultHederaSignerLocks) {
+    globalSignerLocks.__wardvaultHederaSignerLocks = {
+      owner: Promise.resolve(),
+      agent: Promise.resolve(),
+      signal: Promise.resolve(),
+    };
+  }
+  return globalSignerLocks.__wardvaultHederaSignerLocks;
+}
+
+/**
+ * Serializes EVM transactions per Hedera signer role so two requests from the
+ * same wallet never fetch the same nonce and collide with WRONG_NONCE.
+ */
+export async function withHederaSignerLock<T>(
+  role: HederaSignerRole,
+  fn: () => Promise<T>,
+): Promise<T> {
+  const locks = getSignerLocks();
+  const prev = locks[role];
+  let release!: () => void;
+  locks[role] = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+
+  await prev;
+  try {
+    return await fn();
+  } finally {
+    release();
+  }
+}
+
+export function createHederaWalletClient(role: HederaSignerRole) {
   const envMap = {
     owner: "HEDERA_OWNER_PRIVATE_KEY",
     agent: "HEDERA_AGENT_PRIVATE_KEY",

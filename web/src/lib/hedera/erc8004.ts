@@ -13,6 +13,7 @@ import {
   createHederaWalletClient,
   hashscanTxUrl,
   loadDeployments,
+  withHederaSignerLock,
 } from "./client";
 
 /**
@@ -190,54 +191,56 @@ export async function submitErc8004Feedback(params: {
   feedbackUri: string;
   feedbackHash: Hex;
 }): Promise<{ txHash: Hex; hashscanUrl: string; nextIndex: bigint }> {
-  const deployments = loadDeployments();
-  const reputationRegistry = deployments.hederaTestnet.erc8004.reputationRegistry as Address;
-  const publicClient = createHederaPublicClient();
-  const { account: clientAccount, walletClient: clientWallet } = createHederaWalletClient(
-    params.clientRole,
-  );
+  return withHederaSignerLock(params.clientRole, async () => {
+    const deployments = loadDeployments();
+    const reputationRegistry = deployments.hederaTestnet.erc8004.reputationRegistry as Address;
+    const publicClient = createHederaPublicClient();
+    const { account: clientAccount, walletClient: clientWallet } = createHederaWalletClient(
+      params.clientRole,
+    );
 
-  const lastIndex = await publicClient.readContract({
-    address: reputationRegistry,
-    abi: ERC8004_REPUTATION_ABI,
-    functionName: "getLastIndex",
-    args: [params.agentId, clientAccount.address],
+    const lastIndex = await publicClient.readContract({
+      address: reputationRegistry,
+      abi: ERC8004_REPUTATION_ABI,
+      functionName: "getLastIndex",
+      args: [params.agentId, clientAccount.address],
+    });
+    const indexLimit = lastIndex + 10n;
+
+    const feedbackAuth = await signErc8004FeedbackAuth({
+      agentOwnerRole: params.agentOwnerRole,
+      agentId: params.agentId,
+      clientAddress: clientAccount.address,
+      indexLimit,
+    });
+
+    const txHash = await clientWallet.writeContract({
+      address: reputationRegistry,
+      abi: ERC8004_REPUTATION_ABI,
+      functionName: "giveFeedback",
+      args: [
+        params.agentId,
+        Math.max(0, Math.min(100, Math.round(params.score))),
+        encodeTagBytes32(params.tag1),
+        encodeTagBytes32(params.tag2),
+        params.feedbackUri,
+        params.feedbackHash,
+        feedbackAuth,
+      ],
+      gas: 750_000n,
+    });
+
+    const receipt = await publicClient.waitForTransactionReceipt({ hash: txHash });
+    if (receipt.status !== "success") {
+      throw new Error(`ERC-8004 giveFeedback() reverted: ${txHash}`);
+    }
+
+    return {
+      txHash,
+      hashscanUrl: hashscanTxUrl(txHash),
+      nextIndex: lastIndex + 1n,
+    };
   });
-  const indexLimit = lastIndex + 10n;
-
-  const feedbackAuth = await signErc8004FeedbackAuth({
-    agentOwnerRole: params.agentOwnerRole,
-    agentId: params.agentId,
-    clientAddress: clientAccount.address,
-    indexLimit,
-  });
-
-  const txHash = await clientWallet.writeContract({
-    address: reputationRegistry,
-    abi: ERC8004_REPUTATION_ABI,
-    functionName: "giveFeedback",
-    args: [
-      params.agentId,
-      Math.max(0, Math.min(100, Math.round(params.score))),
-      encodeTagBytes32(params.tag1),
-      encodeTagBytes32(params.tag2),
-      params.feedbackUri,
-      params.feedbackHash,
-      feedbackAuth,
-    ],
-    gas: 750_000n,
-  });
-
-  const receipt = await publicClient.waitForTransactionReceipt({ hash: txHash });
-  if (receipt.status !== "success") {
-    throw new Error(`ERC-8004 giveFeedback() reverted: ${txHash}`);
-  }
-
-  return {
-    txHash,
-    hashscanUrl: hashscanTxUrl(txHash),
-    nextIndex: lastIndex + 1n,
-  };
 }
 
 /** Reads aggregated ERC-8004 reputation score & feedback count live from Hedera Testnet. */

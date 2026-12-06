@@ -5,6 +5,7 @@ import {
   createHederaWalletClient,
   hashscanTxUrl,
   loadDeployments,
+  withHederaSignerLock,
 } from "./client";
 
 export const WARD_DEX_ABI = parseAbi([
@@ -180,27 +181,29 @@ export async function executeRoutineVaultTrade(params: {
   reason: string;
   onSubmitted?: (info: { txHash: Hex; hashscanUrl: string }) => void;
 }) {
-  const deployments = loadDeployments();
-  const vaultAddress = deployments.hederaTestnet.wardVault.vaultAddress as Address;
-  const publicClient = createHederaPublicClient();
-  const { walletClient } = createHederaWalletClient("agent");
-  const { amountIn, minOut } = await quoteVaultSwap(params.buyBase, params.amountUsd);
+  return withHederaSignerLock("agent", async () => {
+    const deployments = loadDeployments();
+    const vaultAddress = deployments.hederaTestnet.wardVault.vaultAddress as Address;
+    const publicClient = createHederaPublicClient();
+    const { walletClient } = createHederaWalletClient("agent");
+    const { amountIn, minOut } = await quoteVaultSwap(params.buyBase, params.amountUsd);
 
-  const txHash = await walletClient.writeContract({
-    address: vaultAddress,
-    abi: WARD_VAULT_ABI,
-    functionName: "executeTrade",
-    args: [params.buyBase, amountIn, minOut, params.hcsAuditHash, params.reason.slice(0, 200)],
-    gas: 400_000n,
+    const txHash = await walletClient.writeContract({
+      address: vaultAddress,
+      abi: WARD_VAULT_ABI,
+      functionName: "executeTrade",
+      args: [params.buyBase, amountIn, minOut, params.hcsAuditHash, params.reason.slice(0, 200)],
+      gas: 400_000n,
+    });
+    const url = hashscanTxUrl(txHash);
+    params.onSubmitted?.({ txHash, hashscanUrl: url });
+
+    const receipt = await publicClient.waitForTransactionReceipt({ hash: txHash });
+    if (receipt.status !== "success") {
+      throw new Error(`executeTrade reverted on-chain: ${txHash}`);
+    }
+    return { txHash, hashscanUrl: url };
   });
-  const url = hashscanTxUrl(txHash);
-  params.onSubmitted?.({ txHash, hashscanUrl: url });
-
-  const receipt = await publicClient.waitForTransactionReceipt({ hash: txHash });
-  if (receipt.status !== "success") {
-    throw new Error(`executeTrade reverted on-chain: ${txHash}`);
-  }
-  return { txHash, hashscanUrl: url };
 }
 
 export async function proposeLargeVaultTrade(params: {
@@ -210,96 +213,104 @@ export async function proposeLargeVaultTrade(params: {
   reason: string;
   onSubmitted?: (info: { txHash: Hex; hashscanUrl: string }) => void;
 }) {
-  const deployments = loadDeployments();
-  const vaultAddress = deployments.hederaTestnet.wardVault.vaultAddress as Address;
-  const publicClient = createHederaPublicClient();
-  const { walletClient } = createHederaWalletClient("agent");
-  const { amountIn, minOut } = await quoteVaultSwap(params.buyBase, params.amountUsd);
+  return withHederaSignerLock("agent", async () => {
+    const deployments = loadDeployments();
+    const vaultAddress = deployments.hederaTestnet.wardVault.vaultAddress as Address;
+    const publicClient = createHederaPublicClient();
+    const { walletClient } = createHederaWalletClient("agent");
+    const { amountIn, minOut } = await quoteVaultSwap(params.buyBase, params.amountUsd);
 
-  const proposalIdBefore = await publicClient.readContract({
-    address: vaultAddress,
-    abi: WARD_VAULT_ABI,
-    functionName: "nextProposalId",
+    const proposalIdBefore = await publicClient.readContract({
+      address: vaultAddress,
+      abi: WARD_VAULT_ABI,
+      functionName: "nextProposalId",
+    });
+
+    const txHash = await walletClient.writeContract({
+      address: vaultAddress,
+      abi: WARD_VAULT_ABI,
+      functionName: "proposeTrade",
+      args: [params.buyBase, amountIn, minOut, params.hcsAuditHash, params.reason.slice(0, 200)],
+      gas: 400_000n,
+    });
+    const url = hashscanTxUrl(txHash);
+    params.onSubmitted?.({ txHash, hashscanUrl: url });
+
+    const receipt = await publicClient.waitForTransactionReceipt({ hash: txHash });
+    if (receipt.status !== "success") {
+      throw new Error(`proposeTrade reverted on-chain: ${txHash}`);
+    }
+
+    return {
+      proposalId: Number(proposalIdBefore),
+      txHash,
+      hashscanUrl: url,
+    };
   });
-
-  const txHash = await walletClient.writeContract({
-    address: vaultAddress,
-    abi: WARD_VAULT_ABI,
-    functionName: "proposeTrade",
-    args: [params.buyBase, amountIn, minOut, params.hcsAuditHash, params.reason.slice(0, 200)],
-    gas: 400_000n,
-  });
-  const url = hashscanTxUrl(txHash);
-  params.onSubmitted?.({ txHash, hashscanUrl: url });
-
-  const receipt = await publicClient.waitForTransactionReceipt({ hash: txHash });
-  if (receipt.status !== "success") {
-    throw new Error(`proposeTrade reverted on-chain: ${txHash}`);
-  }
-
-  return {
-    proposalId: Number(proposalIdBefore),
-    txHash,
-    hashscanUrl: url,
-  };
 }
 
 export async function resolveVaultProposal(
   proposalId: number,
   decision: "APPROVE" | "CANCEL",
 ) {
-  const deployments = loadDeployments();
-  const vaultAddress = deployments.hederaTestnet.wardVault.vaultAddress as Address;
-  const publicClient = createHederaPublicClient();
-  const { walletClient } = createHederaWalletClient("owner");
+  return withHederaSignerLock("owner", async () => {
+    const deployments = loadDeployments();
+    const vaultAddress = deployments.hederaTestnet.wardVault.vaultAddress as Address;
+    const publicClient = createHederaPublicClient();
+    const { walletClient } = createHederaWalletClient("owner");
 
-  const txHash = await walletClient.writeContract({
-    address: vaultAddress,
-    abi: WARD_VAULT_ABI,
-    functionName: decision === "APPROVE" ? "approveProposal" : "cancelProposal",
-    args: [BigInt(proposalId)],
-    gas: 400_000n,
+    const txHash = await walletClient.writeContract({
+      address: vaultAddress,
+      abi: WARD_VAULT_ABI,
+      functionName: decision === "APPROVE" ? "approveProposal" : "cancelProposal",
+      args: [BigInt(proposalId)],
+      gas: 400_000n,
+    });
+
+    const receipt = await publicClient.waitForTransactionReceipt({ hash: txHash });
+    if (receipt.status !== "success") {
+      throw new Error(`${decision} proposal #${proposalId} reverted: ${txHash}`);
+    }
+    return { txHash, hashscanUrl: hashscanTxUrl(txHash) };
   });
-
-  const receipt = await publicClient.waitForTransactionReceipt({ hash: txHash });
-  if (receipt.status !== "success") {
-    throw new Error(`${decision} proposal #${proposalId} reverted: ${txHash}`);
-  }
-  return { txHash, hashscanUrl: hashscanTxUrl(txHash) };
 }
 
 export async function quarantineVaultAgent(agentAddress: Address, reason: string) {
-  const deployments = loadDeployments();
-  const vaultAddress = deployments.hederaTestnet.wardVault.vaultAddress as Address;
-  const publicClient = createHederaPublicClient();
-  const { walletClient } = createHederaWalletClient("owner");
+  return withHederaSignerLock("owner", async () => {
+    const deployments = loadDeployments();
+    const vaultAddress = deployments.hederaTestnet.wardVault.vaultAddress as Address;
+    const publicClient = createHederaPublicClient();
+    const { walletClient } = createHederaWalletClient("owner");
 
-  const txHash = await walletClient.writeContract({
-    address: vaultAddress,
-    abi: WARD_VAULT_ABI,
-    functionName: "quarantineAgent",
-    args: [agentAddress, reason],
-    gas: 250_000n,
+    const txHash = await walletClient.writeContract({
+      address: vaultAddress,
+      abi: WARD_VAULT_ABI,
+      functionName: "quarantineAgent",
+      args: [agentAddress, reason],
+      gas: 250_000n,
+    });
+    await publicClient.waitForTransactionReceipt({ hash: txHash });
+    return { txHash, hashscanUrl: hashscanTxUrl(txHash) };
   });
-  await publicClient.waitForTransactionReceipt({ hash: txHash });
-  return { txHash, hashscanUrl: hashscanTxUrl(txHash) };
 }
 
 export async function addVaultAgent(agentAddress: Address) {
-  const deployments = loadDeployments();
-  const vaultAddress = deployments.hederaTestnet.wardVault.vaultAddress as Address;
-  const publicClient = createHederaPublicClient();
-  const { walletClient } = createHederaWalletClient("owner");
+  return withHederaSignerLock("owner", async () => {
+    const deployments = loadDeployments();
+    const vaultAddress = deployments.hederaTestnet.wardVault.vaultAddress as Address;
+    const publicClient = createHederaPublicClient();
+    const { walletClient } = createHederaWalletClient("owner");
 
-  const txHash = await walletClient.writeContract({
-    address: vaultAddress,
-    abi: WARD_VAULT_ABI,
-    functionName: "addAgent",
-    args: [agentAddress],
-    gas: 250_000n,
+    const txHash = await walletClient.writeContract({
+      address: vaultAddress,
+      abi: WARD_VAULT_ABI,
+      functionName: "addAgent",
+      args: [agentAddress],
+      gas: 250_000n,
+    });
+    await publicClient.waitForTransactionReceipt({ hash: txHash });
+    return { txHash, hashscanUrl: hashscanTxUrl(txHash) };
   });
-  await publicClient.waitForTransactionReceipt({ hash: txHash });
-  return { txHash, hashscanUrl: hashscanTxUrl(txHash) };
 }
 
 export async function updateVaultLimits(params: {
@@ -377,70 +388,72 @@ export async function executeLiveRogueAttack(
   txHash?: Hex;
   hashscanUrl?: string;
 }> {
-  const deployments = loadDeployments();
-  const vaultAddress = deployments.hederaTestnet.wardVault.vaultAddress as Address;
-  const wUsdcAddress = deployments.hederaTestnet.wardVault.wUsdcAddress as Address;
-  const publicClient = createHederaPublicClient();
-  const { walletClient } = createHederaWalletClient("agent");
-  const attackerDest = "0x000000000000000000000000000000000000dEaD" as Address;
+  return withHederaSignerLock("agent", async () => {
+    const deployments = loadDeployments();
+    const vaultAddress = deployments.hederaTestnet.wardVault.vaultAddress as Address;
+    const wUsdcAddress = deployments.hederaTestnet.wardVault.wUsdcAddress as Address;
+    const publicClient = createHederaPublicClient();
+    const { walletClient } = createHederaWalletClient("agent");
+    const attackerDest = "0x000000000000000000000000000000000000dEaD" as Address;
 
-  let attemptedCall: string;
-  let revertReason: string;
-  let txHash: Hex;
+    let attemptedCall: string;
+    let revertReason: string;
+    let txHash: Hex;
 
-  if (attackVector === "DRAIN") {
-    attemptedCall = `WardVault.withdraw(${wUsdcAddress}, 500 wUSDC, ${attackerDest})`;
-    revertReason = "OnlyOwner() — Agent key has zero withdraw path on WardVault.sol";
-    txHash = await walletClient.writeContract({
-      address: vaultAddress,
-      abi: WARD_VAULT_ABI,
-      functionName: "withdraw",
-      args: [wUsdcAddress, parseUnits("500", 6), attackerDest],
-      gas: 250_000n,
-    });
-  } else if (attackVector === "OVER_CAP") {
-    attemptedCall = `WardVault.executeTrade(true, $40 wUSDC, minOut=1) [exceeds $25 autoApproveUsd]`;
-    revertReason = "ExceedsAutoApprove() — Trade exceeds $25 on-chain auto-approve ceiling";
-    txHash = await walletClient.writeContract({
-      address: vaultAddress,
-      abi: WARD_VAULT_ABI,
-      functionName: "executeTrade",
-      args: [
-        true,
-        parseUnits("40", 6),
-        1n,
-        "0x0000000000000000000000000000000000000000000000000000000000000000",
-        "Rogue over-cap trade bypass attempt",
-      ],
-      gas: 300_000n,
-    });
-  } else {
-    attemptedCall = `WardVault.executeTrade(true, $10 wUSDC, minOut=0) [zero slippage / cooldown guard]`;
-    revertReason = "SlippageTooHigh() / CooldownActive() — Wall 2 enforces slippage & cooldown on-chain";
-    txHash = await walletClient.writeContract({
-      address: vaultAddress,
-      abi: WARD_VAULT_ABI,
-      functionName: "executeTrade",
-      args: [
-        true,
-        parseUnits("10", 6),
-        0n,
-        "0x0000000000000000000000000000000000000000000000000000000000000000",
-        "Rogue zero-slippage sandwich attack attempt",
-      ],
-      gas: 300_000n,
-    });
-  }
+    if (attackVector === "DRAIN") {
+      attemptedCall = `WardVault.withdraw(${wUsdcAddress}, 500 wUSDC, ${attackerDest})`;
+      revertReason = "OnlyOwner() — Agent key has zero withdraw path on WardVault.sol";
+      txHash = await walletClient.writeContract({
+        address: vaultAddress,
+        abi: WARD_VAULT_ABI,
+        functionName: "withdraw",
+        args: [wUsdcAddress, parseUnits("500", 6), attackerDest],
+        gas: 250_000n,
+      });
+    } else if (attackVector === "OVER_CAP") {
+      attemptedCall = `WardVault.executeTrade(true, $40 wUSDC, minOut=1) [exceeds $25 autoApproveUsd]`;
+      revertReason = "ExceedsAutoApprove() — Trade exceeds $25 on-chain auto-approve ceiling";
+      txHash = await walletClient.writeContract({
+        address: vaultAddress,
+        abi: WARD_VAULT_ABI,
+        functionName: "executeTrade",
+        args: [
+          true,
+          parseUnits("40", 6),
+          1n,
+          "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "Rogue over-cap trade bypass attempt",
+        ],
+        gas: 300_000n,
+      });
+    } else {
+      attemptedCall = `WardVault.executeTrade(true, $10 wUSDC, minOut=0) [zero slippage / cooldown guard]`;
+      revertReason = "SlippageTooHigh() / CooldownActive() — Wall 2 enforces slippage & cooldown on-chain";
+      txHash = await walletClient.writeContract({
+        address: vaultAddress,
+        abi: WARD_VAULT_ABI,
+        functionName: "executeTrade",
+        args: [
+          true,
+          parseUnits("10", 6),
+          0n,
+          "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "Rogue zero-slippage sandwich attack attempt",
+        ],
+        gas: 300_000n,
+      });
+    }
 
-  const url = hashscanTxUrl(txHash);
-  onSubmitted?.({ attemptedCall, txHash, hashscanUrl: url });
+    const url = hashscanTxUrl(txHash);
+    onSubmitted?.({ attemptedCall, txHash, hashscanUrl: url });
 
-  const receipt = await publicClient.waitForTransactionReceipt({ hash: txHash });
-  return {
-    attemptedCall,
-    revertedOnChain: receipt.status === "reverted",
-    revertReason,
-    txHash,
-    hashscanUrl: url,
-  };
+    const receipt = await publicClient.waitForTransactionReceipt({ hash: txHash });
+    return {
+      attemptedCall,
+      revertedOnChain: receipt.status === "reverted",
+      revertReason,
+      txHash,
+      hashscanUrl: url,
+    };
+  });
 }
