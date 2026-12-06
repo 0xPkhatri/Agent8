@@ -305,7 +305,9 @@ export function WardVaultDashboard() {
           (event.data as { revertedOnChain?: boolean } | undefined)?.revertedOnChain,
         );
         if (reverted) {
-          notify("Blocked on-chain by Wall 2 (OnlyOwner revert) — $0 lost.");
+          notify(
+            "Rejected on-chain by Wall 2 (OnlyOwner revert) — no vault funds withdrawn (network fees still apply).",
+          );
         } else {
           notify("Unexpected rogue-key result — inspect Step C.", "error");
         }

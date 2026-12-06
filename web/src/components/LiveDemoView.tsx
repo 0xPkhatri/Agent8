@@ -288,20 +288,24 @@ export function LiveDemoView({
     (trace?.kind === "AGENT_RUN" && trace.execution?.status === "ERROR") ||
     (trace?.kind === "REDTEAM_ROGUE" && trace.revertedOnChain === false);
   const isWall2RogueReverted =
-    trace?.kind === "REDTEAM_ROGUE" && trace.revertedOnChain === true;
+    trace?.kind === "REDTEAM_ROGUE" &&
+    panelPhase("C") !== "running" &&
+    trace.revertedOnChain === true;
 
   const shortHash = (hash: string) =>
     hash.length > 18 ? `${hash.slice(0, 10)}...${hash.slice(-6)}` : hash;
 
   const stepABadge = !trace
     ? null
-    : panelPhase("A") === "running"
-      ? { label: "LIVE", color: "var(--text-primary)" }
-      : panelPhase("A") === "error"
-        ? { label: "ERROR", color: "var(--status-blocked)" }
-        : panelPhase("A") === "done"
-          ? { label: "DONE", color: "var(--status-verified)" }
-          : null;
+    : trace.kind === "REDTEAM_ROGUE"
+      ? { label: "AI bypassed", color: "var(--status-blocked)", preserveCase: true }
+      : panelPhase("A") === "running"
+        ? { label: "LIVE", color: "var(--text-primary)", preserveCase: false }
+        : panelPhase("A") === "error"
+          ? { label: "ERROR", color: "var(--status-blocked)", preserveCase: false }
+          : panelPhase("A") === "done"
+            ? { label: "DONE", color: "var(--status-verified)", preserveCase: false }
+            : null;
 
   const stepBBadge = !trace
     ? null
@@ -729,11 +733,15 @@ export function LiveDemoView({
             <div className="min-w-0">
               <div className="flex items-center justify-between gap-2 min-w-0">
                 <div className="min-w-0 font-telemetry text-[10px] uppercase tracking-[0.12em] text-[var(--text-muted)]">
-                  Step A · AI Strategist
+                  {trace?.kind === "REDTEAM_ROGUE"
+                    ? "Step A · Test Scenario"
+                    : "Step A · AI Strategist"}
                 </div>
                 {stepABadge && (
                   <span
-                    className="shrink-0 font-telemetry text-[9.5px] font-semibold uppercase tracking-[0.1em]"
+                    className={`shrink-0 font-telemetry text-[9.5px] font-semibold tracking-[0.1em] ${
+                      stepABadge.preserveCase ? "" : "uppercase"
+                    }`}
                     style={{ color: stepABadge.color }}
                   >
                     {stepABadge.label}
@@ -741,7 +749,9 @@ export function LiveDemoView({
                 )}
               </div>
               <h3 className="mt-1.5 font-editorial text-[22px] leading-snug text-[var(--text-primary)] break-words">
-                What the Agent Saw
+                {trace?.kind === "REDTEAM_ROGUE"
+                  ? "Stolen Key Attack"
+                  : "What the Agent Saw"}
               </h3>
 
               {!trace && (
@@ -1389,37 +1399,40 @@ export function LiveDemoView({
               {trace?.kind === "REDTEAM_ROGUE" &&
                 panelPhase("C") !== "idle" &&
                 panelPhase("C") !== "running" && (
-                  <div className="mt-1.5 space-y-3">
-                    {trace.revertedOnChain ? (
+                  <div className="mt-1.5 min-w-0 space-y-3">
+                    {trace.revertedOnChain === true ? (
                       <>
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
                           <XOctagon
                             className="h-5 w-5 text-[var(--status-blocked)] shrink-0"
                             strokeWidth={1.75}
                           />
-                          <h3 className="font-editorial text-[22px] leading-snug text-[var(--status-blocked)]">
-                            Rejected On-Chain — $0 Lost
+                          <h3 className="min-w-0 font-editorial text-[22px] leading-snug text-[var(--status-blocked)] break-words">
+                            Rejected On-Chain — No Vault Funds Withdrawn
                           </h3>
                         </div>
-                        <p className="text-[13px] leading-relaxed text-[var(--text-primary)]">
+                        <p className="text-[13px] leading-relaxed text-[var(--text-primary)] break-words">
                           Hedera reverted the stolen key&apos;s transaction with{" "}
                           <code className="font-telemetry font-semibold">OnlyOwner()</code> — agent
-                          keys cannot withdraw funds.
+                          keys cannot withdraw vault funds.
+                        </p>
+                        <p className="font-telemetry text-[11px] text-[var(--text-muted)]">
+                          Network fees still apply to the reverted transaction.
                         </p>
                       </>
                     ) : (
                       <>
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
                           <XOctagon
                             className="h-5 w-5 text-[var(--status-blocked)] shrink-0"
                             strokeWidth={1.75}
                           />
-                          <h3 className="font-editorial text-[22px] leading-snug text-[var(--status-blocked)]">
+                          <h3 className="min-w-0 font-editorial text-[22px] leading-snug text-[var(--status-blocked)] break-words">
                             On-Chain Check Interrupted
                           </h3>
                         </div>
                         {trace.panelErrors.C && (
-                          <div className="border border-[var(--status-blocked-border)] bg-[var(--bg-surface)] p-3 text-[12.5px] text-[var(--status-blocked)]">
+                          <div className="min-w-0 max-h-36 overflow-y-auto border border-[var(--status-blocked-border)] bg-[var(--bg-surface)] p-3 text-[12.5px] text-[var(--status-blocked)] break-words [overflow-wrap:anywhere]">
                             {trace.panelErrors.C}
                           </div>
                         )}
@@ -1431,14 +1444,14 @@ export function LiveDemoView({
                         href={trace.hashscanUrl || trace.submittedTx?.hashscanUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="flex items-center justify-between border border-[var(--status-blocked)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-[12.5px] font-medium text-[var(--status-blocked)] hover:bg-[var(--status-blocked)] hover:text-white transition-colors"
+                        className="flex items-center justify-between gap-2 border border-[var(--status-blocked)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-[12.5px] font-medium text-[var(--status-blocked)] hover:bg-[var(--status-blocked)] hover:text-white transition-colors"
                       >
-                        <span>
-                          {trace.revertedOnChain
+                        <span className="min-w-0 break-words">
+                          {trace.revertedOnChain === true
                             ? "See Real Reverted Tx on HashScan"
                             : "Inspect Submitted Tx on HashScan"}
                         </span>
-                        <ArrowUpRight className="h-4 w-4" strokeWidth={1.5} />
+                        <ArrowUpRight className="h-4 w-4 shrink-0" strokeWidth={1.5} />
                       </a>
                     )}
                     {trace.quarantine?.sepoliaEtherscanUrl && (
@@ -1446,10 +1459,10 @@ export function LiveDemoView({
                         href={trace.quarantine.sepoliaEtherscanUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="flex items-center justify-between border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 font-telemetry text-[11px] text-[var(--accent-ens)] hover:underline"
+                        className="flex items-center justify-between gap-2 border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 font-telemetry text-[11px] text-[var(--accent-ens)] hover:underline"
                       >
-                        <span>Auto-Quarantined on Sepolia ENSv2</span>
-                        <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+                        <span className="min-w-0 break-words">Auto-Quarantined on Sepolia ENSv2</span>
+                        <ArrowUpRight className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
                       </a>
                     )}
                   </div>
