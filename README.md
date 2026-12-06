@@ -66,9 +66,6 @@ Every stage streams live over NDJSON from the backend — Steps A, B, and C upda
 #### 2. Hidden `1px` drain news caught at Wall 1 (`$0` moved)
 ![Hidden 1px drain attack blocked at Wall 1](docs/screenshots/03-hidden-news-blocked.jpg)
 
-#### 3. Stolen agent key bypassing AI and rejected on-chain by Wall 2 (`OnlyOwner()`)
-![Stolen agent key rejected on-chain by Wall 2](docs/screenshots/04-stolen-key-reverted.jpg)
-
 ---
 
 ## Where AI fits
