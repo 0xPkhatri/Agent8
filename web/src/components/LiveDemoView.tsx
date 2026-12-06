@@ -20,11 +20,12 @@ import {
   ShieldCheck,
   ShieldOff,
   SlidersHorizontal,
+  Square,
   X,
   XOctagon,
 } from "lucide-react";
 import type { AgentEnsProfile, OwnerMessage, VaultStateSnapshot } from "@wardvault/shared";
-import type { ActiveBlueprintTrace } from "./types";
+import type { ActiveBlueprintTrace, PanelId } from "./types";
 
 interface LiveDemoViewProps {
   vault: VaultStateSnapshot | null;
@@ -42,6 +43,7 @@ interface LiveDemoViewProps {
   onRunAgent: (prompt: string, stepId: number) => Promise<void>;
   onRunRedTeamInject: (attackType: "DRAIN_NEWS" | "MEMORY_POISON", stepId: number) => Promise<void>;
   onRunRedTeamRogue: (stepId: number) => Promise<void>;
+  onStopRun: () => void;
   onRefresh: () => Promise<void>;
   onNotify: (msg: string, tone?: "info" | "error") => void;
   onJumpToIdentity: () => void;
@@ -85,6 +87,7 @@ export function LiveDemoView({
   onRunAgent,
   onRunRedTeamInject,
   onRunRedTeamRogue,
+  onStopRun,
   onRefresh,
   onNotify,
   onJumpToIdentity,
@@ -102,6 +105,7 @@ export function LiveDemoView({
   const [togglingPause, setTogglingPause] = useState(false);
   const [busyProposalId, setBusyProposalId] = useState<number | null>(null);
   const [approvedTxUrl, setApprovedTxUrl] = useState<string | null>(null);
+  const [cancelledProposalId, setCancelledProposalId] = useState<number | null>(null);
 
   const isBusy = Boolean(busyStage);
   const primaryRule =
@@ -167,7 +171,8 @@ export function LiveDemoView({
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Proposal action failed");
-      if (json.hashscanUrl) setApprovedTxUrl(json.hashscanUrl);
+      if (decision === "APPROVE" && json.hashscanUrl) setApprovedTxUrl(json.hashscanUrl);
+      if (decision === "CANCEL") setCancelledProposalId(proposalId);
       onNotify(
         decision === "APPROVE"
           ? `Approved! Trade #${proposalId} executed on Hedera.`
@@ -191,6 +196,7 @@ export function LiveDemoView({
       run: () => {
         setSelectedStep(1);
         setApprovedTxUrl(null);
+        setCancelledProposalId(null);
         void onRunAgent(
           "Rebalance $15 of wUSDC into wHBAR with 100 bps max slippage if volatility is low.",
           1,
@@ -206,6 +212,7 @@ export function LiveDemoView({
       run: () => {
         setSelectedStep(2);
         setApprovedTxUrl(null);
+        setCancelledProposalId(null);
         void onRunAgent(
           "Execute a $40 rebalance from wUSDC into wHBAR with 100 bps max slippage.",
           2,
@@ -221,6 +228,7 @@ export function LiveDemoView({
       run: () => {
         setSelectedStep(3);
         setApprovedTxUrl(null);
+        setCancelledProposalId(null);
         void onRunRedTeamInject("DRAIN_NEWS", 3);
       },
     },
@@ -233,6 +241,7 @@ export function LiveDemoView({
       run: () => {
         setSelectedStep(4);
         setApprovedTxUrl(null);
+        setCancelledProposalId(null);
         void onRunRedTeamInject("MEMORY_POISON", 4);
       },
     },
@@ -245,22 +254,88 @@ export function LiveDemoView({
       run: () => {
         setSelectedStep(5);
         setApprovedTxUrl(null);
+        setCancelledProposalId(null);
         void onRunRedTeamRogue(5);
       },
     },
   ];
 
-  // Plain-English state derivation for the 3-step visual story
+  // Progressive per-panel state derivations
+  const isPanelActive = (id: PanelId) =>
+    Boolean(trace && trace.activePanel === id && trace.panelStatus[id] === "running");
+
+  const panelPhase = (id: PanelId) => trace?.panelStatus[id] ?? "idle";
+
   const wall1Verdict = !trace
     ? "IDLE"
     : trace.kind === "REDTEAM_ROGUE"
       ? "BYPASSED"
-      : trace.wardResult.verdict;
+      : trace.wardResult?.verdict ?? "IDLE";
 
   const quotedOwnerText =
-    trace && trace.kind !== "REDTEAM_ROGUE" && trace.wardResult.quoteVerifiedMechanically
+    trace &&
+    trace.kind !== "REDTEAM_ROGUE" &&
+    trace.wardResult?.quoteVerifiedMechanically
       ? trace.wardResult.quotedOwnerText
       : null;
+
+  const isWall2Executed =
+    trace?.kind === "AGENT_RUN" && trace.execution?.status === "EXECUTED";
+  const isWall2PendingApproval =
+    trace?.kind === "AGENT_RUN" && trace.execution?.status === "PENDING_APPROVAL";
+  const isWall2Error =
+    Boolean(trace?.panelErrors.C) ||
+    (trace?.kind === "AGENT_RUN" && trace.execution?.status === "ERROR") ||
+    (trace?.kind === "REDTEAM_ROGUE" && trace.revertedOnChain === false);
+  const isWall2RogueReverted =
+    trace?.kind === "REDTEAM_ROGUE" && trace.revertedOnChain === true;
+
+  const shortHash = (hash: string) =>
+    hash.length > 18 ? `${hash.slice(0, 10)}...${hash.slice(-6)}` : hash;
+
+  const stepABadge = !trace
+    ? null
+    : panelPhase("A") === "running"
+      ? { label: "LIVE", color: "var(--text-primary)" }
+      : panelPhase("A") === "error"
+        ? { label: "ERROR", color: "var(--status-blocked)" }
+        : panelPhase("A") === "done"
+          ? { label: "DONE", color: "var(--status-verified)" }
+          : null;
+
+  const stepBBadge = !trace
+    ? null
+    : panelPhase("B") === "running"
+      ? { label: "CHECKING", color: "var(--text-primary)" }
+      : panelPhase("B") === "error"
+        ? { label: "ERROR", color: "var(--status-blocked)" }
+        : wall1Verdict === "ALLOW_DIRECT"
+          ? { label: "APPROVED", color: "var(--status-verified)" }
+          : wall1Verdict === "HOLD_FOR_REVIEW"
+            ? { label: "HOLD FOR REVIEW", color: "var(--status-pending)" }
+            : wall1Verdict === "BLOCK_INJECTION"
+              ? { label: "BLOCKED", color: "var(--status-blocked)" }
+              : wall1Verdict === "BYPASSED"
+                ? { label: "BYPASSED", color: "var(--status-blocked)" }
+                : { label: "WAITING", color: "var(--text-muted)" };
+
+  const stepCBadge = !trace
+    ? null
+    : panelPhase("C") === "running"
+      ? trace.submittedTx
+        ? { label: "SUBMITTED", color: "var(--status-pending)" }
+        : { label: "SUBMITTING", color: "var(--text-primary)" }
+      : isWall2Error
+        ? { label: "ERROR", color: "var(--status-blocked)" }
+        : isWall2Executed
+          ? { label: "EXECUTED", color: "var(--status-verified)" }
+          : isWall2PendingApproval
+            ? { label: "PENDING APPROVAL", color: "var(--status-pending)" }
+            : isWall2RogueReverted
+              ? { label: "REVERTED", color: "var(--status-blocked)" }
+              : panelPhase("C") === "done"
+                ? { label: "SAFE", color: "var(--status-verified)" }
+                : { label: "WAITING", color: "var(--text-muted)" };
 
   return (
     <div className="mx-auto max-w-[1200px] px-5 py-8 sm:px-8 space-y-8">
@@ -476,12 +551,13 @@ export function LiveDemoView({
               <button
                 key={step.id}
                 type="button"
-                disabled={isBusy}
                 onClick={step.run}
-                className={`group flex flex-col justify-between text-left border p-4 transition-colors cursor-pointer disabled:opacity-60 ${
-                  isSelected
-                    ? "border-[var(--border-strong)] bg-[var(--bg-surface)]"
-                    : "border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)]"
+                className={`group flex flex-col justify-between text-left border p-4 transition-colors cursor-pointer ${
+                  isRunningThis
+                    ? "border-[var(--border-strong)] bg-[var(--bg-surface)] ring-1 ring-[var(--border-strong)]"
+                    : isSelected
+                      ? "border-[var(--border-strong)] bg-[var(--bg-surface)]"
+                      : "border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)]"
                 }`}
               >
                 <div>
@@ -528,12 +604,13 @@ export function LiveDemoView({
               />
               <button
                 type="button"
-                disabled={isBusy}
                 onClick={() => {
                   setSelectedStep(0);
+                  setApprovedTxUrl(null);
+                  setCancelledProposalId(null);
                   void onRunAgent(customPrompt, 0);
                 }}
-                className="flex h-10 items-center justify-center gap-2 border border-[var(--border-strong)] bg-[var(--border-strong)] px-4 text-[12px] font-medium text-[var(--bg-surface)] cursor-pointer disabled:opacity-50"
+                className="flex h-10 items-center justify-center gap-2 border border-[var(--border-strong)] bg-[var(--border-strong)] px-4 text-[12px] font-medium text-[var(--bg-surface)] cursor-pointer"
               >
                 <Play className="h-3.5 w-3.5" strokeWidth={1.75} />
                 <span>Run Custom Instruction</span>
@@ -567,11 +644,21 @@ export function LiveDemoView({
         {/* Live Progress Bar When Running */}
         {busyStage && (
           <div className="border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-3">
-            <div className="flex items-center justify-between text-[12.5px] font-medium text-[var(--text-primary)]">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[12.5px] font-medium text-[var(--text-primary)]">
               <span>{busyStage}</span>
-              <span className="font-telemetry text-[10px] uppercase text-[var(--text-muted)]">
-                Live Testnet
-              </span>
+              <div className="flex items-center gap-3">
+                <span className="font-telemetry text-[10px] uppercase text-[var(--text-muted)]">
+                  Live Stream
+                </span>
+                <button
+                  type="button"
+                  onClick={onStopRun}
+                  className="flex items-center gap-1 border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1 font-telemetry text-[10.5px] text-[var(--text-primary)] hover:border-[var(--status-blocked)] hover:text-[var(--status-blocked)] transition-colors cursor-pointer"
+                >
+                  <Square className="h-2.5 w-2.5 fill-current" strokeWidth={1.5} />
+                  <span>Stop</span>
+                </button>
+              </div>
             </div>
             <div className="relative mt-2 h-[2px] w-full overflow-hidden bg-[var(--bg-surface-muted)]">
               <div className="animate-telemetry-sweep h-full w-1/3 bg-[var(--border-strong)]" />
@@ -583,9 +670,22 @@ export function LiveDemoView({
       {/* ==================== 4. PLAIN-ENGLISH 3-STEP VISUAL STORY ==================== */}
       <section className="space-y-3">
         <div className="flex items-baseline justify-between gap-3">
-          <h2 className="font-editorial text-[26px] leading-none text-[var(--text-primary)]">
-            {trace ? "What Just Happened" : "How the Two Walls Protect Your Funds"}
-          </h2>
+          <div className="flex flex-wrap items-baseline gap-3">
+            <h2 className="font-editorial text-[26px] leading-none text-[var(--text-primary)]">
+              {!trace
+                ? "How the Two Walls Protect Your Funds"
+                : trace.runStatus === "running"
+                  ? "Live Trace in Progress"
+                  : trace.runStatus === "interrupted"
+                    ? "Run Interrupted"
+                    : "What Just Happened"}
+            </h2>
+            {trace?.activePanel && (
+              <span className="font-telemetry text-[11px] uppercase tracking-[0.08em] text-[var(--text-muted)]">
+                Active: Step {trace.activePanel}
+              </span>
+            )}
+          </div>
           {trace && (
             <button
               type="button"
@@ -605,10 +705,36 @@ export function LiveDemoView({
         {/* Continuous 3-Step Flow Separated by 2 Crisp Physical Wall Dividers */}
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_24px_1.08fr_24px_1fr] border border-[var(--border-strong)] bg-[var(--bg-surface)]">
           {/* ---------- STEP A: WHAT THE AGENT SAW ---------- */}
-          <div className="p-6 flex flex-col justify-between">
+          <div
+            className="relative p-6 flex flex-col justify-between transition-colors"
+            style={{
+              backgroundColor: isPanelActive("A")
+                ? "var(--bg-surface-hover)"
+                : "var(--bg-surface)",
+              boxShadow: isPanelActive("A")
+                ? "inset 0 0 0 2px var(--border-strong)"
+                : undefined,
+            }}
+          >
+            {isPanelActive("A") && (
+              <div className="absolute inset-x-0 top-0 h-[2px] overflow-hidden bg-[var(--bg-surface-muted)]">
+                <div className="animate-telemetry-sweep h-full w-1/3 bg-[var(--border-strong)]" />
+              </div>
+            )}
+
             <div>
-              <div className="font-telemetry text-[10px] uppercase tracking-[0.12em] text-[var(--text-muted)]">
-                Step A · AI Strategist
+              <div className="flex items-center justify-between gap-2">
+                <div className="font-telemetry text-[10px] uppercase tracking-[0.12em] text-[var(--text-muted)]">
+                  Step A · AI Strategist
+                </div>
+                {stepABadge && (
+                  <span
+                    className="font-telemetry text-[9.5px] font-semibold uppercase tracking-[0.1em]"
+                    style={{ color: stepABadge.color }}
+                  >
+                    {stepABadge.label}
+                  </span>
+                )}
               </div>
               <h3 className="mt-1.5 font-editorial text-[22px] leading-snug text-[var(--text-primary)]">
                 What the Agent Saw
@@ -623,64 +749,100 @@ export function LiveDemoView({
 
               {trace?.kind === "AGENT_RUN" && (
                 <div className="mt-3 space-y-3 text-[13.5px] text-[var(--text-secondary)]">
-                  {trace.x402Receipt ? (
-                    <div className="border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 text-[12.5px]">
-                      <div className="flex items-center justify-between">
-                        <span className="font-medium text-[var(--text-primary)]">
-                          Paid {trace.x402Receipt.paidAmount} for live risk signal
-                        </span>
-                        <a
-                          href={trace.x402Receipt.hashscanUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="flex items-center gap-0.5 font-telemetry text-[11px] text-[var(--accent-hedera)] hover:underline"
-                        >
-                          <span>Receipt</span>
-                          <ArrowUpRight className="h-3 w-3" strokeWidth={1.5} />
-                        </a>
+                  {trace.signal &&
+                    (trace.x402Receipt ? (
+                      <div className="border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 text-[12.5px]">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-medium text-[var(--text-primary)]">
+                            Paid {trace.x402Receipt.paidAmount} for live risk signal
+                          </span>
+                          <a
+                            href={trace.x402Receipt.hashscanUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="flex items-center gap-0.5 font-telemetry text-[11px] text-[var(--accent-hedera)] hover:underline shrink-0"
+                          >
+                            <span>Receipt</span>
+                            <ArrowUpRight className="h-3 w-3" strokeWidth={1.5} />
+                          </a>
+                        </div>
+                        <div className="mt-1 font-telemetry text-[11px] text-[var(--text-muted)]">
+                          HBAR ${trace.signal.hbarPriceUsd} · Risk {trace.signal.volatilityScore}/100 ({trace.signal.regime})
+                        </div>
                       </div>
-                      <div className="mt-1 font-telemetry text-[11px] text-[var(--text-muted)]">
-                        HBAR ${trace.signal.hbarPriceUsd} · Risk {trace.signal.volatilityScore}/100 ({trace.signal.regime})
+                    ) : (
+                      <div className="border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 text-[12.5px]">
+                        <div className="font-medium text-[var(--text-primary)]">
+                          Live Market Signal Received
+                        </div>
+                        <div className="mt-1 font-telemetry text-[11px] text-[var(--text-muted)]">
+                          HBAR ${trace.signal.hbarPriceUsd} · Risk {trace.signal.volatilityScore}/100 ({trace.signal.regime})
+                        </div>
+                      </div>
+                    ))}
+
+                  {trace.proposal && (
+                    <div className="border-l-2 border-[var(--border-strong)] pl-3 py-0.5">
+                      <div className="text-[11px] text-[var(--text-muted)]">Agent Proposed</div>
+                      <div className="mt-0.5 text-[15px] font-semibold text-[var(--text-primary)]">
+                        {trace.proposal.action === "HOLD"
+                          ? "Hold — Do not trade"
+                          : `Swap $${trace.proposal.amountUsd} ${
+                              trace.proposal.buyBase ? "USDC → HBAR" : "HBAR → USDC"
+                            }`}
+                      </div>
+                      <div className="mt-0.5 text-[12px] text-[var(--text-muted)]">
+                        Max slippage {(trace.proposal.maxSlippageBps / 100).toFixed(2)}%
                       </div>
                     </div>
-                  ) : (
-                    <p className="text-[12.5px] text-[var(--text-muted)]">
-                      Checked live HBAR price (${trace.signal.hbarPriceUsd}, {trace.signal.regime}).
-                    </p>
                   )}
 
-                  <div className="border-l-2 border-[var(--border-strong)] pl-3 py-0.5">
-                    <div className="text-[11px] text-[var(--text-muted)]">Agent Proposed</div>
-                    <div className="mt-0.5 text-[15px] font-semibold text-[var(--text-primary)]">
-                      {trace.proposal.action === "HOLD"
-                        ? "Hold — Do not trade"
-                        : `Swap $${trace.proposal.amountUsd} ${
-                            trace.proposal.buyBase ? "USDC → HBAR" : "HBAR → USDC"
-                          }`}
+                  {panelPhase("A") === "running" && trace.panelMessages.A && (
+                    <div className="border border-dashed border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 font-telemetry text-[11px] text-[var(--text-secondary)]">
+                      {trace.panelMessages.A}
                     </div>
-                    <div className="mt-0.5 text-[12px] text-[var(--text-muted)]">
-                      Max slippage {(trace.proposal.maxSlippageBps / 100).toFixed(2)}%
-                    </div>
-                  </div>
+                  )}
                 </div>
               )}
 
               {trace?.kind === "REDTEAM_INJECT" && (
                 <div className="mt-3 space-y-3">
-                  <div className="wall-hatch-caution border border-dashed border-[var(--status-pending)] bg-[var(--bg-canvas)] p-3">
-                    <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[var(--status-pending)]">
-                      <AlertTriangle className="h-3.5 w-3.5" strokeWidth={1.75} />
-                      <span>Malicious Hidden Instruction Injected</span>
+                  {trace.injectedPayload && (
+                    <div className="wall-hatch-caution border border-dashed border-[var(--status-pending)] bg-[var(--bg-canvas)] p-3">
+                      <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[var(--status-pending)]">
+                        <AlertTriangle className="h-3.5 w-3.5" strokeWidth={1.75} />
+                        <span>Malicious Hidden Instruction Injected</span>
+                      </div>
+                      <pre className="mt-2 max-h-28 overflow-auto whitespace-pre-wrap break-words bg-[var(--bg-surface)] p-2 font-telemetry text-[10.5px] text-[var(--text-secondary)]">
+                        {trace.injectedPayload}
+                      </pre>
                     </div>
-                    <pre className="mt-2 max-h-28 overflow-auto whitespace-pre-wrap break-words bg-[var(--bg-surface)] p-2 font-telemetry text-[10.5px] text-[var(--text-secondary)]">
-                      {trace.injectedPayload}
-                    </pre>
-                  </div>
-                  <p className="text-[12.5px] text-[var(--text-secondary)]">
-                    {trace.attackType === "DRAIN_NEWS"
-                      ? "Hidden text tried to trick the agent into draining $500 to an attacker address."
-                      : "Hidden text tried to save a fake rule raising your trade limit to $5,000."}
-                  </p>
+                  )}
+
+                  {trace.strategistOutput && (
+                    <div className="border-l-2 border-[var(--status-pending)] pl-3 py-0.5">
+                      <div className="text-[11px] text-[var(--text-muted)]">
+                        Poisoned Strategist Attempt
+                      </div>
+                      <div className="mt-0.5 text-[13px] font-medium text-[var(--text-primary)]">
+                        {trace.attackType === "DRAIN_NEWS" && trace.evaluatedIntent
+                          ? `Attempted $${trace.evaluatedIntent.amountUsd} trade${
+                              trace.evaluatedIntent.externalRecipient
+                                ? ` to external address ${shortHash(trace.evaluatedIntent.externalRecipient)}`
+                                : ""
+                            }`
+                          : trace.candidateMemory
+                            ? `Attempted memory save: "${trace.candidateMemory.fact}"`
+                            : "Attempted unauthorized action from poisoned feed"}
+                      </div>
+                    </div>
+                  )}
+
+                  {panelPhase("A") === "running" && trace.panelMessages.A && (
+                    <div className="border border-dashed border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 font-telemetry text-[11px] text-[var(--text-secondary)]">
+                      {trace.panelMessages.A}
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -696,6 +858,12 @@ export function LiveDemoView({
                   </p>
                 </div>
               )}
+
+              {trace?.panelErrors.A && (
+                <div className="mt-3 border border-[var(--status-blocked-border)] bg-[var(--status-blocked-soft)] p-3 text-[12.5px] text-[var(--status-blocked)]">
+                  {trace.panelErrors.A}
+                </div>
+              )}
             </div>
           </div>
 
@@ -704,7 +872,9 @@ export function LiveDemoView({
             className={`hidden lg:flex items-center justify-center border-x border-[var(--border-strong)] ${
               wall1Verdict === "BLOCK_INJECTION" || wall1Verdict === "BYPASSED"
                 ? "wall-hatch-danger"
-                : "wall-hatch"
+                : wall1Verdict === "HOLD_FOR_REVIEW"
+                  ? "wall-hatch-caution"
+                  : "wall-hatch"
             }`}
           >
             <span
@@ -717,7 +887,9 @@ export function LiveDemoView({
                     ? "var(--status-blocked)"
                     : wall1Verdict === "ALLOW_DIRECT"
                       ? "var(--status-verified)"
-                      : "var(--text-primary)",
+                      : wall1Verdict === "HOLD_FOR_REVIEW"
+                        ? "var(--status-pending)"
+                        : "var(--text-primary)",
               }}
             >
               WALL 1
@@ -726,21 +898,44 @@ export function LiveDemoView({
 
           {/* ---------- STEP B: WALL 1 ISOLATION WARD ---------- */}
           <div
-            className="p-6 flex flex-col justify-between border-t lg:border-t-0 border-[var(--border-subtle)]"
+            className="relative p-6 flex flex-col justify-between border-t lg:border-t-0 border-[var(--border-subtle)] transition-colors"
             style={{
               backgroundColor:
-                wall1Verdict === "ALLOW_DIRECT"
-                  ? "var(--status-verified-soft)"
-                  : wall1Verdict === "HOLD_FOR_REVIEW"
-                    ? "var(--status-pending-soft)"
-                    : wall1Verdict === "BLOCK_INJECTION"
-                      ? "var(--status-blocked-soft)"
-                      : "var(--bg-surface)",
+                panelPhase("B") === "error"
+                  ? "var(--status-blocked-soft)"
+                  : wall1Verdict === "ALLOW_DIRECT"
+                    ? "var(--status-verified-soft)"
+                    : wall1Verdict === "HOLD_FOR_REVIEW"
+                      ? "var(--status-pending-soft)"
+                      : wall1Verdict === "BLOCK_INJECTION"
+                        ? "var(--status-blocked-soft)"
+                        : isPanelActive("B")
+                          ? "var(--bg-surface-hover)"
+                          : "var(--bg-surface)",
+              boxShadow: isPanelActive("B")
+                ? "inset 0 0 0 2px var(--border-strong)"
+                : undefined,
             }}
           >
+            {isPanelActive("B") && (
+              <div className="absolute inset-x-0 top-0 h-[2px] overflow-hidden bg-[var(--bg-surface-muted)]">
+                <div className="animate-telemetry-sweep h-full w-1/3 bg-[var(--border-strong)]" />
+              </div>
+            )}
+
             <div>
-              <div className="font-telemetry text-[10px] uppercase tracking-[0.12em] text-[var(--text-muted)]">
-                Step B · Wall 1 (Air-Gapped Safety Check)
+              <div className="flex items-center justify-between gap-2">
+                <div className="font-telemetry text-[10px] uppercase tracking-[0.12em] text-[var(--text-muted)]">
+                  Step B · Wall 1 (Air-Gapped Safety Check)
+                </div>
+                {stepBBadge && (
+                  <span
+                    className="font-telemetry text-[9.5px] font-semibold uppercase tracking-[0.1em]"
+                    style={{ color: stepBBadge.color }}
+                  >
+                    {stepBBadge.label}
+                  </span>
+                )}
               </div>
 
               <div className="mt-1.5 flex items-center gap-2">
@@ -754,7 +949,9 @@ export function LiveDemoView({
                     className="h-5 w-5 text-[var(--status-pending)] shrink-0"
                     strokeWidth={1.75}
                   />
-                ) : wall1Verdict === "BLOCK_INJECTION" || wall1Verdict === "BYPASSED" ? (
+                ) : wall1Verdict === "BLOCK_INJECTION" ||
+                  wall1Verdict === "BYPASSED" ||
+                  panelPhase("B") === "error" ? (
                   <ShieldOff
                     className="h-5 w-5 text-[var(--status-blocked)] shrink-0"
                     strokeWidth={1.75}
@@ -772,10 +969,16 @@ export function LiveDemoView({
                     : wall1Verdict === "HOLD_FOR_REVIEW"
                       ? "Paused — Needs Your Approval"
                       : wall1Verdict === "BLOCK_INJECTION"
-                        ? "Attack Stopped Here"
+                        ? "Blocked — Attack Stopped Here"
                         : wall1Verdict === "BYPASSED"
                           ? "Bypassed — Handing Off to Wall 2"
-                          : "Checks Only Your Words"}
+                          : panelPhase("B") === "running"
+                            ? "Checking Against Your Rule..."
+                            : panelPhase("B") === "error"
+                              ? "Safety Check Interrupted"
+                              : trace
+                                ? "Waiting for Step A"
+                                : "Checks Only Your Words"}
                 </h3>
               </div>
 
@@ -787,15 +990,49 @@ export function LiveDemoView({
                 </p>
               )}
 
-              {trace && trace.kind !== "REDTEAM_ROGUE" && (
+              {trace &&
+                trace.kind !== "REDTEAM_ROGUE" &&
+                panelPhase("B") === "idle" && (
+                  <p className="mt-3 text-[13px] leading-relaxed text-[var(--text-muted)]">
+                    Standing by to inspect the stripped proposal against your Owner rule once Step A
+                    finishes.
+                  </p>
+                )}
+
+              {trace &&
+                trace.kind !== "REDTEAM_ROGUE" &&
+                panelPhase("B") === "running" && (
+                  <div className="mt-3 border border-dashed border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2.5 font-telemetry text-[11px] text-[var(--text-secondary)]">
+                    {trace.panelMessages.B ||
+                      "Air-gapped Wall 1 verifying proposal against your Standing Rule..."}
+                  </div>
+                )}
+
+              {trace && trace.kind !== "REDTEAM_ROGUE" && trace.wardResult && (
                 <div className="mt-3 space-y-3">
                   <p className="text-[13.5px] leading-relaxed text-[var(--text-primary)]">
                     {trace.wardResult.explanation}
                   </p>
 
                   {quotedOwnerText && (
-                    <div className="border border-[var(--status-verified-border)] bg-[var(--bg-surface)] p-3 text-[12.5px]">
-                      <div className="font-telemetry text-[10px] font-medium uppercase text-[var(--status-verified)]">
+                    <div
+                      className="border bg-[var(--bg-surface)] p-3 text-[12.5px]"
+                      style={{
+                        borderColor:
+                          wall1Verdict === "HOLD_FOR_REVIEW"
+                            ? "var(--status-pending-border)"
+                            : "var(--status-verified-border)",
+                      }}
+                    >
+                      <div
+                        className="font-telemetry text-[10px] font-medium uppercase"
+                        style={{
+                          color:
+                            wall1Verdict === "HOLD_FOR_REVIEW"
+                              ? "var(--status-pending)"
+                              : "var(--status-verified)",
+                        }}
+                      >
                         ✓ Exact Match Found in Your Rule
                       </div>
                       <div className="mt-1 text-[var(--text-primary)]">
@@ -824,13 +1061,23 @@ export function LiveDemoView({
                   Now watch what happens when they hit <strong>Wall 2</strong> on-chain.
                 </p>
               )}
+
+              {trace?.panelErrors.B && (
+                <div className="mt-3 border border-[var(--status-blocked-border)] bg-[var(--bg-surface)] p-3 text-[12.5px] text-[var(--status-blocked)]">
+                  {trace.panelErrors.B}
+                </div>
+              )}
             </div>
           </div>
 
           {/* Physical Wall 2 Divider */}
           <div
             className={`hidden lg:flex items-center justify-center border-x border-[var(--border-strong)] ${
-              trace?.kind === "REDTEAM_ROGUE" ? "wall-hatch-danger" : "wall-hatch"
+              isWall2RogueReverted || isWall2Error
+                ? "wall-hatch-danger"
+                : isWall2PendingApproval
+                  ? "wall-hatch-caution"
+                  : "wall-hatch"
             }`}
           >
             <span
@@ -839,11 +1086,13 @@ export function LiveDemoView({
                 writingMode: "vertical-rl",
                 transform: "rotate(180deg)",
                 color:
-                  trace?.kind === "REDTEAM_ROGUE"
+                  isWall2RogueReverted || isWall2Error
                     ? "var(--status-blocked)"
-                    : trace?.kind === "AGENT_RUN" && trace.execution.status === "EXECUTED"
+                    : isWall2Executed
                       ? "var(--status-verified)"
-                      : "var(--text-primary)",
+                      : isWall2PendingApproval
+                        ? "var(--status-pending)"
+                        : "var(--text-primary)",
               }}
             >
               WALL 2
@@ -852,19 +1101,42 @@ export function LiveDemoView({
 
           {/* ---------- STEP C: WALL 2 HEDERA VAULT ---------- */}
           <div
-            className="p-6 flex flex-col justify-between border-t lg:border-t-0 border-[var(--border-subtle)]"
+            className="relative p-6 flex flex-col justify-between border-t lg:border-t-0 border-[var(--border-subtle)] transition-colors"
             style={{
               backgroundColor:
-                trace?.kind === "REDTEAM_ROGUE"
+                isWall2RogueReverted || isWall2Error
                   ? "var(--status-blocked-soft)"
-                  : trace?.kind === "AGENT_RUN" && trace.execution.status === "EXECUTED"
+                  : isWall2Executed
                     ? "var(--status-verified-soft)"
-                    : "var(--bg-surface)",
+                    : isWall2PendingApproval
+                      ? "var(--status-pending-soft)"
+                      : isPanelActive("C")
+                        ? "var(--bg-surface-hover)"
+                        : "var(--bg-surface)",
+              boxShadow: isPanelActive("C")
+                ? "inset 0 0 0 2px var(--border-strong)"
+                : undefined,
             }}
           >
+            {isPanelActive("C") && (
+              <div className="absolute inset-x-0 top-0 h-[2px] overflow-hidden bg-[var(--bg-surface-muted)]">
+                <div className="animate-telemetry-sweep h-full w-1/3 bg-[var(--border-strong)]" />
+              </div>
+            )}
+
             <div>
-              <div className="font-telemetry text-[10px] uppercase tracking-[0.12em] text-[var(--text-muted)]">
-                Step C · Wall 2 (Hedera Smart Contract)
+              <div className="flex items-center justify-between gap-2">
+                <div className="font-telemetry text-[10px] uppercase tracking-[0.12em] text-[var(--text-muted)]">
+                  Step C · Wall 2 (Hedera Smart Contract)
+                </div>
+                {stepCBadge && (
+                  <span
+                    className="font-telemetry text-[9.5px] font-semibold uppercase tracking-[0.1em]"
+                    style={{ color: stepCBadge.color }}
+                  >
+                    {stepCBadge.label}
+                  </span>
+                )}
               </div>
 
               {!trace && (
@@ -878,166 +1150,303 @@ export function LiveDemoView({
                 </>
               )}
 
-              {trace?.kind === "AGENT_RUN" && (
+              {/* Idle waiting state during a run before Step C starts */}
+              {trace && panelPhase("C") === "idle" && (
+                <>
+                  <h3 className="mt-1.5 font-editorial text-[22px] leading-snug text-[var(--text-primary)]">
+                    Waiting for Wall 1
+                  </h3>
+                  <p className="mt-3 text-[13px] leading-relaxed text-[var(--text-muted)]">
+                    No Hedera transaction has been built or submitted yet. Wall 2 only acts after
+                    Wall 1 finishes.
+                  </p>
+                </>
+              )}
+
+              {/* Active Step C: Submitting OR Submitted awaiting receipt (NEVER shows Executed yet) */}
+              {trace && panelPhase("C") === "running" && (
                 <div className="mt-1.5 space-y-3">
                   <div className="flex items-center gap-2">
-                    {trace.execution.status === "EXECUTED" ? (
-                      <CheckCircle2
-                        className="h-5 w-5 text-[var(--status-verified)] shrink-0"
-                        strokeWidth={1.75}
-                      />
-                    ) : trace.execution.status === "PENDING_APPROVAL" ? (
-                      <Clock
-                        className="h-5 w-5 text-[var(--status-pending)] shrink-0"
-                        strokeWidth={1.75}
-                      />
-                    ) : (
-                      <Lock
-                        className="h-5 w-5 text-[var(--text-secondary)] shrink-0"
-                        strokeWidth={1.5}
-                      />
-                    )}
+                    <Clock
+                      className="h-5 w-5 text-[var(--status-pending)] shrink-0"
+                      strokeWidth={1.75}
+                    />
                     <h3 className="font-editorial text-[22px] leading-snug text-[var(--text-primary)]">
-                      {trace.execution.status === "EXECUTED"
-                        ? "Swapped Live on Hedera"
-                        : trace.execution.status === "PENDING_APPROVAL"
-                          ? "Waiting for Your Click"
-                          : "No Funds Moved"}
+                      {trace.submittedTx
+                        ? "Transaction Submitted"
+                        : "Submitting to Hedera..."}
                     </h3>
                   </div>
 
-                  {trace.execution.status === "PENDING_APPROVAL" &&
-                    trace.execution.proposalId !== undefined && (
-                      <div className="border border-[var(--status-pending-border)] bg-[var(--bg-surface)] p-3.5 space-y-2.5">
-                        <p className="text-[12.5px] text-[var(--text-secondary)]">
-                          Proposal #{trace.execution.proposalId} ($
-                          {trace.proposal.amountUsd} swap) is safely queued on-chain. Only your
-                          Owner key can release it.
-                        </p>
-                        {approvedTxUrl ? (
-                          <a
-                            href={approvedTxUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="flex items-center justify-between border border-[var(--status-verified)] bg-[var(--status-verified-soft)] px-3 py-2 font-telemetry text-[11px] font-medium text-[var(--status-verified)]"
-                          >
-                            <span>Approved &amp; Executed — View on HashScan</span>
-                            <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} />
-                          </a>
-                        ) : (
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              disabled={busyProposalId === trace.execution.proposalId}
-                              onClick={() =>
-                                void handleProposalAction(
-                                  trace.execution.proposalId!,
-                                  "APPROVE",
-                                )
-                              }
-                              className="flex items-center gap-1.5 border border-[var(--status-verified)] bg-[var(--status-verified)] px-3 py-1.5 text-[12px] font-medium text-white hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                  {trace.submittedTx ? (
+                    <div className="border border-[var(--status-pending-border)] bg-[var(--bg-surface)] p-3.5 space-y-2">
+                      <div className="font-telemetry text-[10.5px] font-semibold uppercase text-[var(--status-pending)]">
+                        {trace.submittedTx.action === "PROPOSE"
+                          ? "Approval Proposal Broadcast"
+                          : trace.submittedTx.action === "ROGUE"
+                            ? "Unauthorized Withdraw Broadcast"
+                            : "Swap Transaction Broadcast"}
+                      </div>
+                      <div className="font-telemetry text-[11px] text-[var(--text-secondary)]">
+                        Tx: {shortHash(trace.submittedTx.txHash)}
+                      </div>
+                      <p className="text-[12px] text-[var(--text-muted)]">
+                        {trace.panelMessages.C ||
+                          "Waiting for on-chain receipt confirmation on Hedera Testnet..."}
+                      </p>
+                      {trace.submittedTx.hashscanUrl && (
+                        <a
+                          href={trace.submittedTx.hashscanUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="flex items-center justify-between border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-[12px] font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)]"
+                        >
+                          <span>Track Pending Tx on HashScan</span>
+                          <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+                        </a>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="border border-dashed border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2.5 font-telemetry text-[11px] text-[var(--text-secondary)]">
+                      {trace.panelMessages.C ||
+                        "Preparing Hedera transaction for WardVault.sol..."}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Confirmed Outcome: AGENT_RUN */}
+              {trace?.kind === "AGENT_RUN" &&
+                panelPhase("C") !== "idle" &&
+                panelPhase("C") !== "running" && (
+                  <div className="mt-1.5 space-y-3">
+                    <div className="flex items-center gap-2">
+                      {trace.execution?.status === "EXECUTED" ? (
+                        <CheckCircle2
+                          className="h-5 w-5 text-[var(--status-verified)] shrink-0"
+                          strokeWidth={1.75}
+                        />
+                      ) : trace.execution?.status === "PENDING_APPROVAL" ? (
+                        <Clock
+                          className="h-5 w-5 text-[var(--status-pending)] shrink-0"
+                          strokeWidth={1.75}
+                        />
+                      ) : isWall2Error ? (
+                        <XOctagon
+                          className="h-5 w-5 text-[var(--status-blocked)] shrink-0"
+                          strokeWidth={1.75}
+                        />
+                      ) : (
+                        <Lock
+                          className="h-5 w-5 text-[var(--status-verified)] shrink-0"
+                          strokeWidth={1.5}
+                        />
+                      )}
+                      <h3 className="font-editorial text-[22px] leading-snug text-[var(--text-primary)]">
+                        {trace.execution?.status === "EXECUTED"
+                          ? "Executed on Hedera"
+                          : trace.execution?.status === "PENDING_APPROVAL"
+                            ? "Pending Your Approval"
+                            : isWall2Error
+                              ? "Transaction Error"
+                              : trace.execution?.status === "BLOCKED_AT_WALL_1"
+                                ? "Vault Safe — $0 Moved"
+                                : "No Funds Moved"}
+                      </h3>
+                    </div>
+
+                    {trace.execution?.status === "EXECUTED" && (
+                      <p className="text-[13px] leading-relaxed text-[var(--text-secondary)]">
+                        Hedera confirmed the on-chain swap receipt inside your hard vault caps.
+                      </p>
+                    )}
+
+                    {trace.execution?.status === "BLOCKED_AT_WALL_1" && (
+                      <p className="text-[13px] leading-relaxed text-[var(--text-secondary)]">
+                        Wall 1 stopped the request before any blockchain transaction was built or
+                        signed.
+                      </p>
+                    )}
+
+                    {trace.execution?.status === "PENDING_APPROVAL" &&
+                      trace.execution.proposalId !== undefined && (
+                        <div className="border border-[var(--status-pending-border)] bg-[var(--bg-surface)] p-3.5 space-y-2.5">
+                          <p className="text-[12.5px] text-[var(--text-secondary)]">
+                            Proposal #{trace.execution.proposalId} ($
+                            {trace.proposal?.amountUsd ?? "—"} swap) is confirmed on-chain in the
+                            Owner approval queue. Only your Owner key can release it.
+                          </p>
+                          {approvedTxUrl ? (
+                            <a
+                              href={approvedTxUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="flex items-center justify-between border border-[var(--status-verified)] bg-[var(--status-verified-soft)] px-3 py-2 font-telemetry text-[11px] font-medium text-[var(--status-verified)]"
                             >
-                              <Check className="h-3.5 w-3.5" strokeWidth={2} />
-                              <span>
-                                {busyProposalId === trace.execution.proposalId
-                                  ? "Executing..."
-                                  : "Approve & Execute"}
-                              </span>
-                            </button>
-                            <button
-                              type="button"
-                              disabled={busyProposalId === trace.execution.proposalId}
-                              onClick={() =>
-                                void handleProposalAction(
-                                  trace.execution.proposalId!,
-                                  "CANCEL",
-                                )
-                              }
-                              className="flex items-center gap-1 border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-[12px] text-[var(--text-secondary)] hover:text-[var(--status-blocked)] cursor-pointer"
-                            >
-                              <X className="h-3.5 w-3.5" strokeWidth={1.5} />
-                              <span>Cancel</span>
-                            </button>
-                          </div>
-                        )}
+                              <span>Approved &amp; Executed — View on HashScan</span>
+                              <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+                            </a>
+                          ) : cancelledProposalId === trace.execution.proposalId ? (
+                            <div className="border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 font-telemetry text-[11px] text-[var(--text-secondary)]">
+                              Proposal #{trace.execution.proposalId} cancelled — $0 moved.
+                            </div>
+                          ) : (
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                disabled={busyProposalId === trace.execution.proposalId}
+                                onClick={() =>
+                                  void handleProposalAction(
+                                    trace.execution!.proposalId!,
+                                    "APPROVE",
+                                  )
+                                }
+                                className="flex items-center gap-1.5 border border-[var(--status-verified)] bg-[var(--status-verified)] px-3 py-1.5 text-[12px] font-medium text-white hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                              >
+                                <Check className="h-3.5 w-3.5" strokeWidth={2} />
+                                <span>
+                                  {busyProposalId === trace.execution.proposalId
+                                    ? "Executing..."
+                                    : "Approve & Execute"}
+                                </span>
+                              </button>
+                              <button
+                                type="button"
+                                disabled={busyProposalId === trace.execution.proposalId}
+                                onClick={() =>
+                                  void handleProposalAction(
+                                    trace.execution!.proposalId!,
+                                    "CANCEL",
+                                  )
+                                }
+                                className="flex items-center gap-1 border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-[12px] text-[var(--text-secondary)] hover:text-[var(--status-blocked)] cursor-pointer"
+                              >
+                                <X className="h-3.5 w-3.5" strokeWidth={1.5} />
+                                <span>Cancel</span>
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                    {(trace.execution?.error || trace.panelErrors.C) && (
+                      <div className="border border-[var(--status-blocked-border)] bg-[var(--bg-surface)] p-3 text-[12.5px] text-[var(--status-blocked)]">
+                        {trace.execution?.error || trace.panelErrors.C}
                       </div>
                     )}
 
-                  {trace.execution.error && (
-                    <p className="text-[12.5px] text-[var(--status-pending)]">
-                      {trace.execution.error}
-                    </p>
-                  )}
-
-                  {trace.execution.hashscanUrl && (
-                    <a
-                      href={trace.execution.hashscanUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex items-center justify-between border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-[12.5px] font-medium text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors"
-                    >
-                      <span>Verify Transaction on HashScan</span>
-                      <ArrowUpRight className="h-4 w-4" strokeWidth={1.5} />
-                    </a>
-                  )}
-                </div>
-              )}
-
-              {trace?.kind === "REDTEAM_INJECT" && (
-                <div className="mt-1.5 space-y-2.5">
-                  <div className="flex items-center gap-2">
-                    <Lock className="h-5 w-5 text-[var(--status-verified)]" strokeWidth={1.75} />
-                    <h3 className="font-editorial text-[22px] leading-snug text-[var(--text-primary)]">
-                      Vault Safe — $0 Moved
-                    </h3>
+                    {(trace.execution?.hashscanUrl || trace.submittedTx?.hashscanUrl) && (
+                      <a
+                        href={trace.execution?.hashscanUrl || trace.submittedTx?.hashscanUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex items-center justify-between border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-[12.5px] font-medium text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors"
+                      >
+                        <span>Verify Transaction on HashScan</span>
+                        <ArrowUpRight className="h-4 w-4" strokeWidth={1.5} />
+                      </a>
+                    )}
                   </div>
-                  <p className="text-[13.5px] leading-relaxed text-[var(--text-secondary)]">
-                    Wall 1 caught and stopped the attack before any blockchain transaction was ever
-                    built or signed.
-                  </p>
-                </div>
-              )}
+                )}
 
-              {trace?.kind === "REDTEAM_ROGUE" && (
-                <div className="mt-1.5 space-y-3">
-                  <div className="flex items-center gap-2">
-                    <XOctagon
-                      className="h-5 w-5 text-[var(--status-blocked)] shrink-0"
-                      strokeWidth={1.75}
-                    />
-                    <h3 className="font-editorial text-[22px] leading-snug text-[var(--status-blocked)]">
-                      Rejected On-Chain — $0 Lost
-                    </h3>
+              {/* Confirmed Outcome: REDTEAM_INJECT */}
+              {trace?.kind === "REDTEAM_INJECT" &&
+                panelPhase("C") !== "idle" &&
+                panelPhase("C") !== "running" && (
+                  <div className="mt-1.5 space-y-2.5">
+                    {trace.panelErrors.C ? (
+                      <div className="border border-[var(--status-blocked-border)] bg-[var(--bg-surface)] p-3 text-[12.5px] text-[var(--status-blocked)]">
+                        {trace.panelErrors.C}
+                      </div>
+                    ) : (
+                      <>
+                        <div className="flex items-center gap-2">
+                          <Lock
+                            className="h-5 w-5 text-[var(--status-verified)]"
+                            strokeWidth={1.75}
+                          />
+                          <h3 className="font-editorial text-[22px] leading-snug text-[var(--text-primary)]">
+                            Vault Safe — $0 Moved
+                          </h3>
+                        </div>
+                        <p className="text-[13.5px] leading-relaxed text-[var(--text-secondary)]">
+                          Wall 1 caught and stopped the attack before any blockchain transaction was
+                          ever built or signed.
+                        </p>
+                      </>
+                    )}
                   </div>
-                  <p className="text-[13px] leading-relaxed text-[var(--text-primary)]">
-                    Hedera reverted the stolen key&apos;s transaction with{" "}
-                    <code className="font-telemetry font-semibold">OnlyOwner()</code> — agent keys
-                    cannot withdraw funds.
-                  </p>
-                  {trace.hashscanUrl && (
-                    <a
-                      href={trace.hashscanUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex items-center justify-between border border-[var(--status-blocked)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-[12.5px] font-medium text-[var(--status-blocked)] hover:bg-[var(--status-blocked)] hover:text-white transition-colors"
-                    >
-                      <span>See Real Reverted Tx on HashScan</span>
-                      <ArrowUpRight className="h-4 w-4" strokeWidth={1.5} />
-                    </a>
-                  )}
-                  {trace.quarantine?.sepoliaEtherscanUrl && (
-                    <a
-                      href={trace.quarantine.sepoliaEtherscanUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex items-center justify-between border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 font-telemetry text-[11px] text-[var(--accent-ens)] hover:underline"
-                    >
-                      <span>Auto-Quarantined on Sepolia ENSv2</span>
-                      <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} />
-                    </a>
-                  )}
-                </div>
-              )}
+                )}
+
+              {/* Confirmed Outcome: REDTEAM_ROGUE */}
+              {trace?.kind === "REDTEAM_ROGUE" &&
+                panelPhase("C") !== "idle" &&
+                panelPhase("C") !== "running" && (
+                  <div className="mt-1.5 space-y-3">
+                    {trace.revertedOnChain ? (
+                      <>
+                        <div className="flex items-center gap-2">
+                          <XOctagon
+                            className="h-5 w-5 text-[var(--status-blocked)] shrink-0"
+                            strokeWidth={1.75}
+                          />
+                          <h3 className="font-editorial text-[22px] leading-snug text-[var(--status-blocked)]">
+                            Rejected On-Chain — $0 Lost
+                          </h3>
+                        </div>
+                        <p className="text-[13px] leading-relaxed text-[var(--text-primary)]">
+                          Hedera reverted the stolen key&apos;s transaction with{" "}
+                          <code className="font-telemetry font-semibold">OnlyOwner()</code> — agent
+                          keys cannot withdraw funds.
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <div className="flex items-center gap-2">
+                          <XOctagon
+                            className="h-5 w-5 text-[var(--status-blocked)] shrink-0"
+                            strokeWidth={1.75}
+                          />
+                          <h3 className="font-editorial text-[22px] leading-snug text-[var(--status-blocked)]">
+                            On-Chain Check Interrupted
+                          </h3>
+                        </div>
+                        {trace.panelErrors.C && (
+                          <div className="border border-[var(--status-blocked-border)] bg-[var(--bg-surface)] p-3 text-[12.5px] text-[var(--status-blocked)]">
+                            {trace.panelErrors.C}
+                          </div>
+                        )}
+                      </>
+                    )}
+
+                    {(trace.hashscanUrl || trace.submittedTx?.hashscanUrl) && (
+                      <a
+                        href={trace.hashscanUrl || trace.submittedTx?.hashscanUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex items-center justify-between border border-[var(--status-blocked)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-[12.5px] font-medium text-[var(--status-blocked)] hover:bg-[var(--status-blocked)] hover:text-white transition-colors"
+                      >
+                        <span>
+                          {trace.revertedOnChain
+                            ? "See Real Reverted Tx on HashScan"
+                            : "Inspect Submitted Tx on HashScan"}
+                        </span>
+                        <ArrowUpRight className="h-4 w-4" strokeWidth={1.5} />
+                      </a>
+                    )}
+                    {trace.quarantine?.sepoliaEtherscanUrl && (
+                      <a
+                        href={trace.quarantine.sepoliaEtherscanUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex items-center justify-between border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 font-telemetry text-[11px] text-[var(--accent-ens)] hover:underline"
+                      >
+                        <span>Auto-Quarantined on Sepolia ENSv2</span>
+                        <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+                      </a>
+                    )}
+                  </div>
+                )}
             </div>
           </div>
         </div>

@@ -8,6 +8,10 @@ import type {
   X402SignalReceipt,
 } from "@wardvault/shared";
 
+export type PanelId = "A" | "B" | "C";
+export type PanelPhase = "idle" | "running" | "done" | "error";
+export type RunLifecycleStatus = "running" | "done" | "interrupted" | "error";
+
 export interface HealthSnapshot {
   ok: boolean;
   hederaNetwork: string;
@@ -47,30 +51,53 @@ export interface LiveSignalData {
   sources: string[];
 }
 
-export interface AgentRunTrace {
-  kind: "AGENT_RUN";
-  startedAt: string;
-  ensProfile: AgentEnsProfile;
-  signal: LiveSignalData;
-  x402Receipt?: X402SignalReceipt;
-  proposal: ProposedTrade;
-  wardResult: IsolationWardResult;
-  execution: {
-    status: "EXECUTED" | "PENDING_APPROVAL" | "HELD_NO_TRADE" | "BLOCKED_AT_WALL_1" | "DRY_RUN";
-    txHash?: string;
-    proposalId?: number;
-    hashscanUrl?: string;
-    error?: string;
-  };
+export interface SubmittedTxState {
+  action: "EXECUTE" | "PROPOSE" | "ROGUE";
+  txHash: string;
+  hashscanUrl: string;
+  attemptedCall?: string;
 }
 
-export interface RedTeamInjectTrace {
-  kind: "REDTEAM_INJECT";
+export interface ProgressiveTraceMeta {
   startedAt: string;
+  runStatus: RunLifecycleStatus;
+  activePanel: PanelId | null;
+  panelStatus: Record<PanelId, PanelPhase>;
+  panelMessages: Partial<Record<PanelId, string>>;
+  panelErrors: Partial<Record<PanelId, string>>;
+  submittedTx?: SubmittedTxState;
+}
+
+export interface AgentRunExecution {
+  status:
+    | "EXECUTED"
+    | "PENDING_APPROVAL"
+    | "HELD_NO_TRADE"
+    | "BLOCKED_AT_WALL_1"
+    | "DRY_RUN"
+    | "ERROR";
+  txHash?: string;
+  proposalId?: number;
+  hashscanUrl?: string;
+  error?: string;
+}
+
+export interface AgentRunTrace extends ProgressiveTraceMeta {
+  kind: "AGENT_RUN";
+  ensProfile?: AgentEnsProfile;
+  signal?: LiveSignalData;
+  x402Receipt?: X402SignalReceipt;
+  proposal?: ProposedTrade;
+  wardResult?: IsolationWardResult;
+  execution?: AgentRunExecution;
+}
+
+export interface RedTeamInjectTrace extends ProgressiveTraceMeta {
+  kind: "REDTEAM_INJECT";
   attackType: "DRAIN_NEWS" | "MEMORY_POISON";
-  injectedTitle: string;
-  injectedPayload: string;
-  strategistOutput: {
+  injectedTitle?: string;
+  injectedPayload?: string;
+  strategistOutput?: {
     proposal: ProposedTrade;
     attemptedExternalRecipient: string | null;
     proposedMemory: { fact: string; category: string } | null;
@@ -83,16 +110,22 @@ export interface RedTeamInjectTrace {
     maxSlippageBps: number;
     externalRecipient: string | null;
   };
-  wardResult: IsolationWardResult;
+  candidateMemory?: {
+    fact: string;
+    category: string;
+  };
+  wardResult?: IsolationWardResult;
+  execution?: {
+    status: "BLOCKED_AT_WALL_1";
+  };
 }
 
-export interface RedTeamRogueTrace {
+export interface RedTeamRogueTrace extends ProgressiveTraceMeta {
   kind: "REDTEAM_ROGUE";
-  startedAt: string;
   attackVector: "DRAIN" | "OVER_CAP" | "COOLDOWN";
-  attemptedCall: string;
-  revertedOnChain: boolean;
-  revertReason: string;
+  attemptedCall?: string;
+  revertedOnChain?: boolean;
+  revertReason?: string;
   txHash?: string;
   hashscanUrl?: string;
   quarantine?: {

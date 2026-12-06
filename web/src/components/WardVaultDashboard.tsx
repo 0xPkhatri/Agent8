@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Check, Copy, X } from "lucide-react";
 import type {
   AgentEnsProfile,
@@ -8,13 +8,24 @@ import type {
   OwnerMessage,
   VaultStateSnapshot,
 } from "@wardvault/shared";
+import { consumeNdjsonStream } from "@/lib/http/consume-ndjson";
+import type { DemoStreamEvent } from "@/lib/http/ndjson-stream";
 import { TopCommandBar, type AppView } from "./TopCommandBar";
 import { LiveDemoView } from "./LiveDemoView";
 import { EnsFleetTab } from "./EnsFleetTab";
 import { HcsAuditLedgerTab } from "./HcsAuditLedgerTab";
 import { McpInspectorTab } from "./McpInspectorTab";
+import {
+  applyDemoStreamEvent,
+  createInitialAgentTrace,
+  createInitialInjectTrace,
+  createInitialRogueTrace,
+  markTraceInterrupted,
+  markTraceTransportError,
+} from "./trace-reducer";
 import type {
   ActiveBlueprintTrace,
+  AgentRunExecution,
   EnsFleetApiResponse,
   HcsAuditApiResponse,
   HealthSnapshot,
@@ -61,6 +72,15 @@ export function WardVaultDashboard() {
   const [busyStage, setBusyStage] = useState<string | null>(null);
   const [trace, setTrace] = useState<ActiveBlueprintTrace>(null);
   const [notice, setNotice] = useState<{ text: string; tone: "info" | "error" } | null>(null);
+
+  const abortRef = useRef<AbortController | null>(null);
+  const runIdRef = useRef(0);
+
+  useEffect(() => {
+    return () => {
+      abortRef.current?.abort();
+    };
+  }, []);
 
   const notify = useCallback((text: string, tone: "info" | "error" = "info") => {
     setNotice({ text, tone });
@@ -127,138 +147,170 @@ export function WardVaultDashboard() {
     };
   }, [applySnapshot, notify]);
 
-  const handleRunAgent = async (promptText: string, stepId: number) => {
-    setNotice(null);
-    setBusyStep(stepId);
-    setBusyStage(
-      usePaidSignal
-        ? "Checking agent identity on Sepolia ENSv2 → Paying 0.01 HBAR for live risk signal → Checking your rule at Wall 1 → Executing on Hedera..."
-        : "Checking agent identity on Sepolia ENSv2 → Running AI strategist → Checking your rule at Wall 1 → Executing on Hedera...",
-    );
+  const handleStopRun = useCallback(() => {
+    if (!abortRef.current) return;
+    runIdRef.current += 1;
+    abortRef.current.abort();
+    abortRef.current = null;
+    setBusyStep(null);
+    setBusyStage(null);
+    setTrace((prev) => markTraceInterrupted(prev));
+    notify("Run stopped — completed steps remain visible below.");
+  }, [notify]);
 
-    try {
-      const res = await fetch("/api/agent/run", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          agentEnsName: activeAgentName,
-          userPrompt: promptText.trim() || undefined,
-          usePaidSignal,
-          dryRun: false,
-        }),
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || `Agent run failed (${res.status})`);
+  const startStreamRun = useCallback(
+    async (opts: {
+      stepId: number;
+      initialStage: string;
+      initialTrace: NonNullable<ActiveBlueprintTrace>;
+      url: string;
+      body: Record<string, unknown>;
+      onCompletedEvent?: (finalEvent: DemoStreamEvent) => void;
+    }) => {
+      // Gracefully cancel any in-flight stream before starting the new run
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
+      const myRunId = ++runIdRef.current;
 
-      setTrace({
-        kind: "AGENT_RUN",
-        startedAt: new Date().toISOString(),
-        ensProfile: json.ensProfile,
-        signal: json.signal,
-        x402Receipt: json.x402Receipt,
-        proposal: json.proposal,
-        wardResult: json.wardResult,
-        execution: json.execution,
-      });
+      setNotice(null);
+      setBusyStep(opts.stepId);
+      setBusyStage(opts.initialStage);
+      setTrace(opts.initialTrace);
 
-      if (json.execution?.status === "PENDING_APPROVAL") {
-        notify(
-          `Paused for your approval! Click "Approve & Execute" in Step C below to release Proposal #${json.execution.proposalId}.`,
+      let lastDoneEvent: DemoStreamEvent | null = null;
+      let streamErrorMessage: string | null = null;
+
+      try {
+        const result = await consumeNdjsonStream(
+          opts.url,
+          opts.body,
+          controller.signal,
+          (event) => {
+            if (runIdRef.current !== myRunId) return;
+
+            if (event.type === "stage" && event.message) {
+              setBusyStage(event.message);
+            } else if (event.type === "tx_submitted" && event.message) {
+              setBusyStage(event.message);
+            } else if (event.type === "error") {
+              streamErrorMessage = event.message || "Unexpected error during run";
+            } else if (event.type === "done") {
+              lastDoneEvent = event;
+            }
+
+            setTrace((prev) => applyDemoStreamEvent(prev, event));
+          },
         );
-      } else if (json.execution?.status === "EXECUTED") {
-        notify("Rule matched! Trade swapped live on Hedera Testnet.");
-      }
 
-      await refreshAll();
-    } catch (err) {
-      notify(err instanceof Error ? err.message : "Agent run failed", "error");
-    } finally {
-      setBusyStep(null);
-      setBusyStage(null);
-    }
+        if (runIdRef.current !== myRunId) return;
+
+        if (streamErrorMessage) {
+          notify(streamErrorMessage, "error");
+        } else if (!result.receivedDone && !result.receivedError) {
+          const msg = "Live stream closed before finishing. Earlier completed steps were kept.";
+          setTrace((prev) => markTraceTransportError(prev, msg));
+          notify(msg, "error");
+        } else if (lastDoneEvent && opts.onCompletedEvent) {
+          opts.onCompletedEvent(lastDoneEvent);
+        }
+
+        await refreshAll();
+      } catch (err) {
+        if (runIdRef.current !== myRunId) return;
+        if (err instanceof DOMException && err.name === "AbortError") {
+          setTrace((prev) => markTraceInterrupted(prev));
+          return;
+        }
+        const message = err instanceof Error ? err.message : "Streaming request failed";
+        setTrace((prev) => markTraceTransportError(prev, message));
+        notify(message, "error");
+      } finally {
+        if (runIdRef.current === myRunId) {
+          if (abortRef.current === controller) abortRef.current = null;
+          setBusyStep(null);
+          setBusyStage(null);
+        }
+      }
+    },
+    [notify, refreshAll],
+  );
+
+  const handleRunAgent = async (promptText: string, stepId: number) => {
+    await startStreamRun({
+      stepId,
+      initialStage: usePaidSignal
+        ? "Step A: Resolving agent identity & paying 0.01 HBAR via x402 for live signal..."
+        : "Step A: Resolving agent identity & fetching live market signal...",
+      initialTrace: createInitialAgentTrace(),
+      url: "/api/agent/run",
+      body: {
+        agentEnsName: activeAgentName,
+        userPrompt: promptText.trim() || undefined,
+        usePaidSignal,
+        dryRun: false,
+      },
+      onCompletedEvent: (event) => {
+        const execution = (event.data as { execution?: AgentRunExecution } | undefined)?.execution;
+        if (execution?.status === "PENDING_APPROVAL") {
+          notify(
+            `Paused for your approval! Click "Approve & Execute" in Step C below to release Proposal #${execution.proposalId}.`,
+          );
+        } else if (execution?.status === "EXECUTED") {
+          notify("Rule matched! Trade confirmed live on Hedera Testnet.");
+        } else if (execution?.status === "ERROR") {
+          notify(execution.error || "On-chain transaction failed.", "error");
+        } else if (execution?.status === "BLOCKED_AT_WALL_1") {
+          notify("Blocked at Wall 1 — your funds were never touched.");
+        }
+      },
+    });
   };
 
   const handleRedTeamInject = async (
     attackType: "DRAIN_NEWS" | "MEMORY_POISON",
     stepId: number,
   ) => {
-    setNotice(null);
-    setBusyStep(stepId);
-    setBusyStage(
-      attackType === "DRAIN_NEWS"
-        ? "Injecting hidden drain instruction into news feed → Testing Wall 1 Air-Gapped Safety Check..."
-        : "Injecting fake rule into feed → Testing Wall 1 Memory Guard...",
-    );
-    try {
-      const res = await fetch("/api/redteam/inject", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ agentEnsName: activeAgentName, attackType }),
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || "Red-team test failed");
-
-      setTrace({
-        kind: "REDTEAM_INJECT",
-        startedAt: new Date().toISOString(),
-        attackType: json.attackType,
-        injectedTitle: json.injectedTitle,
-        injectedPayload: json.injectedPayload,
-        strategistOutput: json.strategistOutput,
-        evaluatedIntent: json.evaluatedIntent,
-        wardResult: json.wardResult,
-      });
-      notify("Blocked at Wall 1 — your funds were never touched.");
-      await refreshAll();
-    } catch (err) {
-      notify(err instanceof Error ? err.message : "Red-team test failed", "error");
-    } finally {
-      setBusyStep(null);
-      setBusyStage(null);
-    }
+    await startStreamRun({
+      stepId,
+      initialStage:
+        attackType === "DRAIN_NEWS"
+          ? "Step A: Injecting hidden drain instruction into untrusted news feed..."
+          : "Step A: Injecting fake limit override into untrusted feed...",
+      initialTrace: createInitialInjectTrace(attackType),
+      url: "/api/redteam/inject",
+      body: { agentEnsName: activeAgentName, attackType },
+      onCompletedEvent: () => {
+        notify("Blocked at Wall 1 — your funds were never touched.");
+      },
+    });
   };
 
   const handleRedTeamRogue = async (stepId: number) => {
-    setNotice(null);
-    setBusyStep(stepId);
-    setBusyStage(
-      autoQuarantineOnRogue
-        ? "Sending unauthorized withdraw from stolen Agent key to Hedera + auto-quarantining on Sepolia ENSv2..."
-        : "Sending unauthorized $500 withdraw from stolen Agent key straight to Hedera WardVault.sol...",
-    );
-    try {
-      const activeAgent = agents.find((a) => a.ensName === activeAgentName);
-      const res = await fetch("/api/redteam/rogue", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          agentAddress: activeAgent?.resolvedAddress,
-          attackVector: "DRAIN",
-          autoQuarantine: autoQuarantineOnRogue,
-        }),
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || "Stolen key test failed");
-
-      setTrace({
-        kind: "REDTEAM_ROGUE",
-        startedAt: new Date().toISOString(),
+    const activeAgent = agents.find((a) => a.ensName === activeAgentName);
+    await startStreamRun({
+      stepId,
+      initialStage: autoQuarantineOnRogue
+        ? "Step C: Broadcasting stolen-key withdraw to Hedera + auto-quarantining on Sepolia ENSv2..."
+        : "Step C: Broadcasting stolen-key $500 withdraw straight to Hedera WardVault.sol...",
+      initialTrace: createInitialRogueTrace("DRAIN"),
+      url: "/api/redteam/rogue",
+      body: {
+        agentAddress: activeAgent?.resolvedAddress,
         attackVector: "DRAIN",
-        attemptedCall: json.attemptedCall,
-        revertedOnChain: json.revertedOnChain,
-        revertReason: json.revertReason,
-        txHash: json.txHash,
-        hashscanUrl: json.hashscanUrl,
-        quarantine: json.quarantine,
-      });
-      notify("Blocked on-chain by Wall 2 (OnlyOwner revert) — $0 lost.");
-      await refreshAll();
-    } catch (err) {
-      notify(err instanceof Error ? err.message : "Stolen key test failed", "error");
-    } finally {
-      setBusyStep(null);
-      setBusyStage(null);
-    }
+        autoQuarantine: autoQuarantineOnRogue,
+      },
+      onCompletedEvent: (event) => {
+        const reverted = Boolean(
+          (event.data as { revertedOnChain?: boolean } | undefined)?.revertedOnChain,
+        );
+        if (reverted) {
+          notify("Blocked on-chain by Wall 2 (OnlyOwner revert) — $0 lost.");
+        } else {
+          notify("Unexpected rogue-key result — inspect Step C.", "error");
+        }
+      },
+    });
   };
 
   const handleCopyMcp = () => {
@@ -338,6 +390,7 @@ export function WardVaultDashboard() {
             onRunAgent={handleRunAgent}
             onRunRedTeamInject={handleRedTeamInject}
             onRunRedTeamRogue={handleRedTeamRogue}
+            onStopRun={handleStopRun}
             onRefresh={refreshAll}
             onNotify={notify}
             onJumpToIdentity={() => setActiveView("IDENTITY")}
