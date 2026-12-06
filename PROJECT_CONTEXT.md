@@ -217,7 +217,7 @@ export interface HcsAuditEntry {
 
 ## 8. Current Project Status
 
-- **Active Phase:** **Phase 6 Complete & Verified Live End-to-End (x402 Blocky402 + Streamable HTTP MCP + 12 API Routes) — Awaiting Owner Review & Phase 7 (Frontend Research & Design Spec) Authorization**.
+- **Active Phase:** **Phase 7 (`DESIGN_SPEC.md` Stages A–D, NO CODE) Complete — Awaiting Owner Design Approval & Phase 8 Authorization**.
 - **Existing Code in Repo:** Full backend & smart-contract stack live and verified: `@wardvault/shared` (6/6), `@wardvault/contracts` (10/10 local + live Hedera Testnet), `web/src/lib/hedera/` (4/4 live Hedera + live Blocky402 x402 v2), `web/src/lib/ens/` (4/4 live Sepolia ENSv2 + EAC), `web/src/lib/ai/` & `web/src/lib/store/` (6/6 live Gemini Wall 1 tests), `web/src/lib/mcp/server.ts` (`HederaMCPToolkit` + 4 governed MCP tools), and all 12 Next.js 16 App Router API routes (`web/src/app/api/**/route.ts`, 7/7 live E2E tests passing). Frontend UI (`web/src/app/page.tsx`) remains untouched awaiting Phase 7 design approval.
 - **Live Deployments (Hedera Testnet `296`):**
   - `WardVault`: `0xa54ec6Ff020A7682642D0f1456f392D6398150Da`
